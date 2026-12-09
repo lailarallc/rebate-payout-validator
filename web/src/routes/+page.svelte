@@ -382,22 +382,6 @@
 		{/each}
 	</div>
 </section>
-
-<!-- ============================================================ ENGAGEMENT -->
-<section class="view" id="engagement" aria-labelledby="engagement-title">
-	<div class="ll-column">
-		<h2 id="engagement-title" class="ll-section-title">What this looks like on your program</h2>
-		<p class="body">
-			The engagement version runs this same validation on your program: your published rules, your claims
-			and statement exports, every payout re-derived and every exception shown with the rule it breaks and
-			the dollars attached. The data here is synthetic; the method is not. Your program's rules are
-			already written. The question is whether your payouts follow them.
-		</p>
-		<p class="body">
-			<a href="https://lailarallc.com/contact">Run this on your program &rarr;</a>
-		</p>
-	</div>
-</section>
 </div>
 
 <style>
