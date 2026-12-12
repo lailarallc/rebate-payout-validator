@@ -202,6 +202,27 @@ class RuleArithmetic(unittest.TestCase):
         self.assertEqual(self.g.amount_cents("GW-AC17", date(2025, 5, 1)), 12_000)
         self.assertEqual(self.g.amount_cents("GW-FG96", date(2025, 3, 15)), 9_000)   # furnaces: no spring rate
 
+    def test_b4_tier_upper_edges(self):
+        # One cent under a threshold stays in the lower tier and earns the lower tier's rate.
+        self.assertEqual(self.g.tier_for(16_379_999), 2)
+        self.assertEqual(self.g.correct_rebate(16_379_999, 2), 286_649)     # $163,799.99 x 1.75% = $2,866.49
+        self.assertEqual(self.g.tier_for(32_759_999), 3)
+        self.assertEqual(self.g.correct_rebate(32_759_999, 3), 1_064_699)   # $327,599.99 x 3.25% = $10,646.99
+        # Exactly $327,600 is Tier 4 with nothing above the threshold: 3.25% x $327,600 = $10,647.00
+        self.assertEqual(self.g.correct_rebate(32_760_000, 4), 1_064_700)
+
+    def test_b4_zero_and_negative_volume_earn_nothing(self):
+        # Returns can exceed a quarter's purchases (B3.2), so qualifying volume can be zero or negative.
+        for volume in (0, -150_000):
+            self.assertEqual(self.g.tier_for(volume), 1)
+            self.assertEqual(self.g.correct_rebate(volume, 1), 0)
+            self.assertEqual(self.g.growth_cents(volume, 10_000_000), 0)
+        self.assertEqual(self.g.growth_cents(11_300_000, 0), 0)      # a zero baseline is no baseline
+
+    def test_b6_3_each_amount_rounds_down_to_the_cent(self):
+        self.assertEqual(self.g.correct_rebate(5_070_099, 2), 88_726)       # $50,700.99 x 1.75% = $887.267...
+        self.assertEqual(self.g.growth_cents(11_300_099, 10_000_000), 84_750)  # $113,000.99 x 0.75% = $847.507...
+
     def test_a8_partial_is_a_quarter_of_the_bonus(self):
         self.assertEqual(self.g.PARTIAL_PCT, 25)
         self.assertEqual(self.g.amount_cents("GW-AC17", date_(2025, 6, 2)) * self.g.PARTIAL_PCT // 100, 3_000)
