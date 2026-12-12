@@ -231,3 +231,100 @@ class RuleArithmetic(unittest.TestCase):
 def date_(y, m, d):
     from datetime import date
     return date(y, m, d)
+
+
+class ValidatorEdgeCases(unittest.TestCase):
+    """The validator on tiny hand-built ledgers: zero, negative, returned and tier-boundary records.
+
+    Points validate.DATA at a temporary folder, so the committed data is never read or written.
+    """
+
+    STATEMENT_COLS = ["distributor_id", "quarter", "volume_basis_cents", "tier_applied", "method_applied",
+                      "baseline_used_cents", "rebate_paid_cents", "growth_paid_cents", "total_paid_cents"]
+    CLAIM_COLS = ["claim_id", "contractor_id", "distributor_id", "serial", "invoice_serial", "ordered_model",
+                  "invoice_model", "claim_model", "install_date", "received_date", "invoice_doc_date",
+                  "registration_doc_date", "status", "denial_reason", "paid_cents"]
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import validate
+        cls.v = validate
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.real_data = validate.DATA
+        validate.DATA = Path(cls.tmp.name)
+        cls.addClassCleanup(setattr, validate, "DATA", cls.real_data)
+        d = Path(cls.tmp.name)
+
+        def write(name, cols, rows):
+            with open(d / name, "w", encoding="utf-8", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(cols)
+                w.writerows(rows)
+
+        write("distributors.csv", ["distributor_id", "name", "enrollment_date"],
+              [[f"D90{i}", f"Fixture {i}", "2020-01-01"] for i in range(1, 5)])
+        write("purchase_lines.csv", ["distributor_id", "invoice_date", "sku", "units", "amount_cents"], [
+            ["D901", "2025-01-10", "GW-AC15", 1, 5_100_000],   # returns pull this under the Tier 2 threshold
+            ["D902", "2025-01-10", "GW-AC15", 1, 5_100_000],
+            ["D903", "2025-01-10", "GW-AC15", 1, 100_000],     # returns exceed purchases
+            ["D904", "2025-01-10", "GW-AC15", 1, 5_070_000],   # exactly the Tier 2 threshold
+        ])
+        write("return_credits.csv", ["distributor_id", "credit_date", "sku", "units", "amount_cents"], [
+            ["D901", "2025-02-10", "GW-AC15", 1, 30_001],
+            ["D902", "2025-02-10", "GW-AC15", 1, 30_001],
+            ["D903", "2025-02-10", "GW-AC15", 1, 300_000],
+        ])
+        write("baselines_2024.csv", ["distributor_id", "quarter", "qualifying_volume_cents"],
+              [["D903", 1, 1_000_000]])
+        write("rebate_statements.csv", cls.STATEMENT_COLS, [
+            ["D901", 1, 5_069_999, 1, "none", "", 0, 0, 0],                 # correct: Tier 1 after returns
+            ["D902", 1, 5_100_000, 2, "retroactive", "", 89_250, 0, 89_250],  # returns ignored
+            ["D903", 1, -200_000, 1, "none", 1_000_000, 0, 0, 0],           # correct: negative volume, $0
+            ["D904", 1, 5_070_000, 1, "none", "", 0, 0, 0],                 # boundary paid as Tier 1
+        ])
+        write("contractors.csv", ["contractor_id", "name", "enrollment_date", "end_date", "home_distributor_id"],
+              [["C9001", "Fixture Heating", "2020-01-01", "", "D901"]])
+        write("serial_collisions.csv", ["serial", "model", "distributor_id"], [])
+        write("claims.csv", cls.CLAIM_COLS, [
+            # correct denial: ineligible model, paid $0, owed $0
+            ["X1", "C9001", "D901", "S1", "S1", "GW-AC13", "GW-AC13", "GW-AC13", "2025-06-02", "2025-06-20",
+             "2025-06-05", "2025-06-05", "denied", "Ineligible model", 0],
+            # last spring day paid the standard rate: $120 paid, $180 owed
+            ["X2", "C9001", "D901", "S2", "S2", "GW-AC17", "GW-AC17", "GW-AC17", "2025-04-30", "2025-05-10",
+             "2025-05-01", "2025-05-01", "paid", "", 12_000],
+            # registration 69 days late, inside the A8 grace: 25% of $120 paid, correct
+            ["X3", "C9001", "D901", "S3", "S3", "GW-AC17", "GW-AC17", "GW-AC17", "2025-06-02", "2025-07-15",
+             "2025-06-05", "2025-08-10", "paid", "", 3_000],
+        ])
+        cls.statements = {f["record_id"]: f for f in validate.validate_statements()[0]}
+        cls.claims = {f["record_id"]: f for f in validate.validate_claims()[0]}
+
+    def test_returns_that_drop_volume_under_a_threshold_earn_nothing(self):
+        self.assertNotIn("D901-Q1", self.statements)
+
+    def test_ignored_returns_are_class_14_and_fully_overpaid(self):
+        f = self.statements["D902-Q1"]
+        self.assertEqual(f["classes"], [14])
+        self.assertEqual((f["paid_cents"], f["earned_cents"], f["delta_cents"]), (89_250, 0, 89_250))
+
+    def test_negative_qualifying_volume_paid_zero_is_not_flagged(self):
+        self.assertNotIn("D903-Q1", self.statements)
+
+    def test_exact_threshold_paid_at_tier_1_is_underpaid(self):
+        f = self.statements["D904-Q1"]
+        self.assertEqual(f["classes"], [12])
+        self.assertEqual((f["earned_cents"], f["delta_cents"]), (88_725, -88_725))
+
+    def test_correct_zero_payment_is_not_flagged(self):
+        self.assertNotIn("X1", self.claims)
+
+    def test_spring_boundary_paid_standard_rate_is_class_9_underpaid(self):
+        f = self.claims["X2"]
+        self.assertEqual(f["classes"], [9])
+        self.assertEqual(f["delta_cents"], -6_000)
+
+    def test_rule_based_partial_payment_is_not_flagged(self):
+        self.assertNotIn("X3", self.claims)
