@@ -113,5 +113,58 @@
 		.rules :global(h2) {
 			font-size: 18px;
 		}
+		/* Every data table stacks each row as a block of labeled lines on phones:
+		   nothing scrolls sideways, in a box or otherwise (owner rule, 2026-12-09). */
+		.rules :global(.table-wrap) {
+			overflow-x: visible;
+		}
+		.rules :global(table),
+		.rules :global(tbody),
+		.rules :global(tr),
+		.rules :global(td) {
+			display: block;
+			width: 100%;
+			min-width: 0;
+			box-sizing: border-box;
+		}
+		.rules :global(thead) {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
+		}
+		.rules :global(tr) {
+			padding: 8px 0;
+			border-bottom: 1px solid var(--ll-london-90);
+		}
+		.rules :global(td) {
+			border: none;
+			padding: 4px 12px;
+		}
+		.rules :global(td[data-label]) {
+			display: flex;
+			justify-content: space-between;
+			align-items: baseline;
+			gap: 12px;
+			text-align: right;
+			overflow-wrap: anywhere;
+		}
+		.rules :global(td[data-label]::before) {
+			content: attr(data-label);
+			flex: 0 0 auto;
+			/* Keeps a value made of several pieces together on the right. */
+			margin-right: auto;
+			font-family: var(--ll-sans);
+			font-size: 13px;
+			text-align: left;
+			font-weight: 600;
+			color: var(--ll-london-35);
+		}
+		/* A blank cell would leave a bare label with nothing beside it. */
+		.rules :global(td[data-label]:empty) {
+			display: none;
+		}
 	}
 </style>

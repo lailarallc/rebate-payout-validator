@@ -245,34 +245,35 @@
 			<span class="under">{dollars(fUnder)} underpaid</span>
 		</p>
 		<div class="table-wrap">
-			<table class="claims">
-				<thead>
-					<tr>
-						<th scope="col">Record</th>
-						<th scope="col">Member</th>
-						<th scope="col">Rule broken</th>
-						<th scope="col" class="num">Paid</th>
-						<th scope="col" class="num">Earned</th>
-						<th scope="col" class="num">Difference</th>
+			<!-- svelte-ignore a11y_no_redundant_roles (display:block on phones strips implicit table roles) -->
+			<table class="claims" role="table">
+				<thead role="rowgroup">
+					<tr role="row">
+						<th scope="col" role="columnheader">Record</th>
+						<th scope="col" role="columnheader">Member</th>
+						<th scope="col" role="columnheader">Rule broken</th>
+						<th scope="col" role="columnheader" class="num">Paid</th>
+						<th scope="col" role="columnheader" class="num">Earned</th>
+						<th scope="col" role="columnheader" class="num">Difference</th>
 					</tr>
 				</thead>
-				<tbody>
+				<tbody role="rowgroup">
 					{#each rows as f (f.id)}
 						{@const c = byClass[f.pk]}
-						<tr class="row" class:open={open === f.id}>
-							<td><button class="rec" aria-expanded={open === f.id} onclick={() => (open = open === f.id ? null : f.id)}>{f.id}</button></td>
-							<td><span class="member">{f.n}</span> <span class="muted">{f.m}</span></td>
-							<td>
+						<tr class="row" role="row" class:open={open === f.id}>
+							<td role="cell"><button class="rec" aria-expanded={open === f.id} onclick={() => (open = open === f.id ? null : f.id)}>{f.id}</button></td>
+							<td role="cell" data-label="Member"><span class="member">{f.n}</span> <span class="muted">{f.m}</span></td>
+							<td role="cell" data-label="Rule broken">
 								<a class="rule" href={ruleHref(c.rule)}>{c.rule}</a> {c.label}
 								{#if f.k.length > 1}<span class="more">+{f.k.length - 1} more</span>{/if}
 							</td>
-							<td class="num">{cents(f.p)}</td>
-							<td class="num">{cents(f.e)}</td>
-							<td class="num" class:over={f.d > 0} class:under={f.d < 0}>{signed(f.d)}</td>
+							<td class="num" role="cell" data-label="Paid">{cents(f.p)}</td>
+							<td class="num" role="cell" data-label="Earned">{cents(f.e)}</td>
+							<td class="num" role="cell" data-label="Difference" class:over={f.d > 0} class:under={f.d < 0}>{signed(f.d)}</td>
 						</tr>
 						{#if open === f.id}
-							<tr class="evidence-row">
-								<td colspan="6">
+							<tr class="evidence-row" role="row">
+								<td colspan="6" role="cell">
 									<ul class="evidence">
 										{#each f.k as k, i}
 											<li><a class="rule" href={ruleHref(byClass[k].rule)}>{byClass[k].rule}</a> <strong>{byClass[k].label}.</strong> {f.ev[i]}</li>
@@ -313,36 +314,37 @@
 		<h3 class="group-title">{g.title}</h3>
 		<p class="group-note">{g.note} {count(g.records)} decisions · {dollars(g.over)} overpaid · {dollars(g.under)} underpaid.</p>
 		<div class="table-wrap">
-			<table class="program">
-				<thead>
-					<tr>
-						<th scope="col">Rule</th>
-						<th scope="col">What went wrong</th>
-						<th scope="col" class="num">Decisions (first rule broken)</th>
-						<th scope="col" class="num">Decisions (rule broken at all)</th>
-						<th scope="col" class="num">Overpaid</th>
-						<th scope="col" class="num">Underpaid</th>
+			<!-- svelte-ignore a11y_no_redundant_roles (display:block on phones strips implicit table roles) -->
+			<table class="program" role="table">
+				<thead role="rowgroup">
+					<tr role="row">
+						<th scope="col" role="columnheader">Rule</th>
+						<th scope="col" role="columnheader">What went wrong</th>
+						<th scope="col" role="columnheader" class="num">Decisions (first rule broken)</th>
+						<th scope="col" role="columnheader" class="num">Decisions (rule broken at all)</th>
+						<th scope="col" role="columnheader" class="num">Overpaid</th>
+						<th scope="col" role="columnheader" class="num">Underpaid</th>
 					</tr>
 				</thead>
-				<tbody>
+				<tbody role="rowgroup">
 					{#each g.rows as c}
-						<tr>
-							<td><a class="rule" href={ruleHref(c.rule)}>{c.rule}</a></td>
-							<td>{c.label}</td>
-							<td class="num">{count(c.primary_count)}</td>
-							<td class="num">{count(c.present_count)}</td>
-							<td class="num">{c.over_cents ? dollars(c.over_cents) : '—'}</td>
-							<td class="num">{c.under_cents ? dollars(c.under_cents) : '—'}</td>
+						<tr role="row">
+							<td role="cell"><a class="rule" href={ruleHref(c.rule)}>{c.rule}</a></td>
+							<td role="cell" data-label="What went wrong">{c.label}</td>
+							<td class="num" role="cell" data-label="Decisions (first rule broken)">{count(c.primary_count)}</td>
+							<td class="num" role="cell" data-label="Decisions (rule broken at all)">{count(c.present_count)}</td>
+							<td class="num" role="cell" data-label="Overpaid">{c.over_cents ? dollars(c.over_cents) : '—'}</td>
+							<td class="num" role="cell" data-label="Underpaid">{c.under_cents ? dollars(c.under_cents) : '—'}</td>
 						</tr>
 					{/each}
 					{#each g.other as o}
-						<tr class="other">
-							<td>{o.rules}</td>
-							<td>{o.label}</td>
-							<td class="num">{count(o.list.reduce((s, c) => s + c.primary_count, 0))}</td>
-							<td class="num">{count(o.list.reduce((s, c) => s + c.present_count, 0))}</td>
-							<td class="num">{dollars(o.list.reduce((s, c) => s + c.over_cents, 0))}</td>
-							<td class="num">{dollars(o.list.reduce((s, c) => s + c.under_cents, 0))}</td>
+						<tr class="other" role="row">
+							<td role="cell">{o.rules}</td>
+							<td role="cell" data-label="What went wrong">{o.label}</td>
+							<td class="num" role="cell" data-label="Decisions (first rule broken)">{count(o.list.reduce((s, c) => s + c.primary_count, 0))}</td>
+							<td class="num" role="cell" data-label="Decisions (rule broken at all)">{count(o.list.reduce((s, c) => s + c.present_count, 0))}</td>
+							<td class="num" role="cell" data-label="Overpaid">{dollars(o.list.reduce((s, c) => s + c.over_cents, 0))}</td>
+							<td class="num" role="cell" data-label="Underpaid">{dollars(o.list.reduce((s, c) => s + c.under_cents, 0))}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -716,6 +718,66 @@
 		}
 		.filters label {
 			flex: 1 1 100%;
+		}
+		/* Every data table stacks each row as a block of labeled lines on phones:
+		   nothing scrolls sideways, in a box or otherwise (owner rule, 2026-12-09). */
+		.table-wrap {
+			overflow-x: visible;
+		}
+		table,
+		tbody,
+		tr,
+		td {
+			display: block;
+			width: 100%;
+			box-sizing: border-box;
+		}
+		thead {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
+		}
+		tr {
+			padding: 8px 0;
+			border-bottom: 1px solid var(--ll-london-90);
+		}
+		/* An open record's evidence reads as part of that record. */
+		tr.row.open {
+			border-bottom: none;
+			padding-bottom: 0;
+		}
+		tr.evidence-row {
+			padding: 0 0 8px;
+		}
+		td {
+			border: none;
+			padding: 4px 12px;
+		}
+		td[data-label] {
+			display: flex;
+			justify-content: space-between;
+			align-items: baseline;
+			gap: 12px;
+			text-align: right;
+			overflow-wrap: anywhere;
+		}
+		td[data-label]::before {
+			content: attr(data-label);
+			flex: 0 0 auto;
+			/* Keeps a value made of several pieces together on the right. */
+			margin-right: auto;
+			font-family: var(--ll-sans);
+			font-size: 13px;
+			text-align: left;
+			font-weight: 600;
+			color: var(--ll-london-35);
+		}
+		/* A blank cell would leave a bare label with nothing beside it. */
+		td[data-label]:empty {
+			display: none;
 		}
 	}
 </style>
