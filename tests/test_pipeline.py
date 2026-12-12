@@ -219,9 +219,13 @@ class RuleArithmetic(unittest.TestCase):
 
     def test_b5_2_rulebook_states_the_zero_baseline_rule_the_code_applies(self):
         # The published rulebook must say what growth_cents does, so the guard is rule, not code policy.
-        text = (ROOT / "rules" / "galewick-program-rules.md").read_text(encoding="utf-8")
-        b5_2 = text[text.index("B5.2"):text.index("### B6.")]
-        self.assertIn("A baseline of zero or less counts as no baseline.", " ".join(b5_2.split()))
+        for path in (ROOT / "rules" / "galewick-program-rules.md", ROOT / "web" / "static" / "rules" / "galewick-program-rules.md"):
+            text = path.read_text(encoding="utf-8")
+            start = text.index("B5.2 The **baseline**")
+            b5_2 = text[start:text.index("### B6.", start)]
+            self.assertIn("A baseline of zero or less counts as no baseline.", " ".join(b5_2.split()), path.name)
+        html = (ROOT / "web" / "src" / "lib" / "data" / "rules.html").read_text(encoding="utf-8")
+        self.assertIn("A baseline of zero or less counts as no baseline.", " ".join(html.split()))
 
     def test_b6_3_each_amount_rounds_down_to_the_cent(self):
         self.assertEqual(self.g.correct_rebate(5_070_099, 2), 88_726)       # $50,700.99 x 1.75% = $887.267...
