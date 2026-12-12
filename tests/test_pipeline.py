@@ -313,6 +313,11 @@ class ValidatorEdgeCases(unittest.TestCase):
         cls.statements = {f["record_id"]: f for f in stmts}
         cls.claims = {f["record_id"]: f for f in claims}
 
+    def test_every_fixture_row_was_read_and_only_the_expected_ones_flagged(self):
+        self.assertEqual((self.n_statements, self.n_claims), (6, 3))
+        self.assertEqual(set(self.statements), {"D902-Q1", "D904-Q1", "D905-Q2"})
+        self.assertEqual(set(self.claims), {"X2"})
+
     def test_returns_that_drop_volume_under_a_threshold_earn_nothing(self):
         self.assertNotIn("D901-Q1", self.statements)
 
