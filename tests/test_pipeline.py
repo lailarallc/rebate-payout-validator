@@ -217,7 +217,9 @@ class RuleArithmetic(unittest.TestCase):
             self.assertEqual(self.g.tier_for(volume), 1)
             self.assertEqual(self.g.correct_rebate(volume, 1), 0)
             self.assertEqual(self.g.growth_cents(volume, 10_000_000), 0)
-        self.assertEqual(self.g.growth_cents(11_300_000, 0), 0)      # a zero baseline is no baseline
+        # Not from the rulebook: B5.2 excludes only a missing baseline. Treating a zero baseline as
+        # none is growth_cents' own guard, pinned here so a change to it is deliberate (DECISIONS 2026-12-11).
+        self.assertEqual(self.g.growth_cents(11_300_000, 0), 0)
 
     def test_b6_3_each_amount_rounds_down_to_the_cent(self):
         self.assertEqual(self.g.correct_rebate(5_070_099, 2), 88_726)       # $50,700.99 x 1.75% = $887.267...
@@ -295,7 +297,7 @@ class ValidatorEdgeCases(unittest.TestCase):
             # last spring day paid the standard rate: $120 paid, $180 owed
             ["X2", "C9001", "D901", "S2", "S2", "GW-AC17", "GW-AC17", "GW-AC17", "2025-04-30", "2025-05-10",
              "2025-05-01", "2025-05-01", "paid", "", 12_000],
-            # registration 69 days late, inside the A8 grace: 25% of $120 paid, correct
+            # registration 69 days after install (9 past the deadline), inside the A8 grace: 25% of $120 paid, correct
             ["X3", "C9001", "D901", "S3", "S3", "GW-AC17", "GW-AC17", "GW-AC17", "2025-06-02", "2025-07-15",
              "2025-06-05", "2025-08-10", "paid", "", 3_000],
         ])
