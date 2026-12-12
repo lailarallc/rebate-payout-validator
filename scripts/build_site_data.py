@@ -103,9 +103,17 @@ def render_md(md):
                 rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
                 i += 1
             head, body = rows[0], [r for r in rows[2:]]
-            t = ["<div class=\"table-wrap\"><table><thead><tr>"] + [f"<th>{inline(c)}</th>" for c in head] + ["</tr></thead><tbody>"]
+            # Explicit roles: the phone layout sets display:block, which strips implicit table
+            # semantics. Each cell after the first carries its column header as data-label, which
+            # the phone layout prints beside the value; the first cell names the row.
+            labels = [html.escape(re.sub(r"[`*]", "", c), quote=True) for c in head]
+            t = ["<div class=\"table-wrap\"><table role=\"table\"><thead role=\"rowgroup\"><tr role=\"row\">"]
+            t += [f"<th role=\"columnheader\">{inline(c)}</th>" for c in head] + ["</tr></thead><tbody role=\"rowgroup\">"]
             for r in body:
-                t += ["<tr>"] + [f"<td>{inline(c)}</td>" for c in r] + ["</tr>"]
+                t += ["<tr role=\"row\">"] + [
+                    f"<td role=\"cell\">{inline(c)}</td>" if j == 0 else f"<td role=\"cell\" data-label=\"{labels[j]}\">{inline(c)}</td>"
+                    for j, c in enumerate(r)]
+                t += ["</tr>"]
             t.append("</tbody></table></div>")
             out.append("".join(t))
             continue
