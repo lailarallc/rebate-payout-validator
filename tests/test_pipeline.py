@@ -267,12 +267,14 @@ class ValidatorEdgeCases(unittest.TestCase):
                 w.writerows(rows)
 
         write("distributors.csv", ["distributor_id", "name", "enrollment_date"],
-              [[f"D90{i}", f"Fixture {i}", "2020-01-01"] for i in range(1, 5)])
+              [[f"D90{i}", f"Fixture {i}", "2020-01-01"] for i in range(1, 6)])
         write("purchase_lines.csv", ["distributor_id", "invoice_date", "sku", "units", "amount_cents"], [
             ["D901", "2025-01-10", "GW-AC15", 1, 5_100_000],   # returns pull this under the Tier 2 threshold
             ["D902", "2025-01-10", "GW-AC15", 1, 5_100_000],
             ["D903", "2025-01-10", "GW-AC15", 1, 100_000],     # returns exceed purchases
             ["D904", "2025-01-10", "GW-AC15", 1, 5_070_000],   # exactly the Tier 2 threshold
+            ["D905", "2025-01-10", "GW-AC15", 1, 4_000_000],   # Q1 Tier 1 ...
+            ["D905", "2025-04-10", "GW-AC15", 1, 5_070_000],   # ... Q2 exactly Tier 2
         ])
         write("return_credits.csv", ["distributor_id", "credit_date", "sku", "units", "amount_cents"], [
             ["D901", "2025-02-10", "GW-AC15", 1, 30_001],
@@ -286,6 +288,8 @@ class ValidatorEdgeCases(unittest.TestCase):
             ["D902", 1, 5_100_000, 2, "retroactive", "", 89_250, 0, 89_250],  # returns ignored
             ["D903", 1, -200_000, 1, "none", 1_000_000, 0, 0, 0],           # correct: negative volume, $0
             ["D904", 1, 5_070_000, 1, "none", "", 0, 0, 0],                 # boundary paid as Tier 1
+            ["D905", 1, 4_000_000, 1, "none", "", 0, 0, 0],                 # correct
+            ["D905", 2, 5_070_000, 1, "none", "", 0, 0, 0],                 # Q1 tier carried into Q2
         ])
         write("contractors.csv", ["contractor_id", "name", "enrollment_date", "end_date", "home_distributor_id"],
               [["C9001", "Fixture Heating", "2020-01-01", "", "D901"]])
@@ -323,6 +327,11 @@ class ValidatorEdgeCases(unittest.TestCase):
     def test_exact_threshold_paid_at_tier_1_is_underpaid(self):
         f = self.statements["D904-Q1"]
         self.assertEqual(f["classes"], [12])
+        self.assertEqual((f["earned_cents"], f["delta_cents"]), (88_725, -88_725))
+
+    def test_prior_quarter_tier_carried_forward_is_class_17(self):
+        f = self.statements["D905-Q2"]
+        self.assertEqual(f["classes"], [17])
         self.assertEqual((f["earned_cents"], f["delta_cents"]), (88_725, -88_725))
 
     def test_correct_zero_payment_is_not_flagged(self):
