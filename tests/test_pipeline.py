@@ -301,8 +301,13 @@ class ValidatorEdgeCases(unittest.TestCase):
             ["X3", "C9001", "D901", "S3", "S3", "GW-AC17", "GW-AC17", "GW-AC17", "2025-06-02", "2025-07-15",
              "2025-06-05", "2025-08-10", "paid", "", 3_000],
         ])
-        cls.statements = {f["record_id"]: f for f in validate.validate_statements()[0]}
-        cls.claims = {f["record_id"]: f for f in validate.validate_claims()[0]}
+        try:
+            stmts, _, cls.n_statements = validate.validate_statements()
+            claims, _, cls.n_claims, _, _ = validate.validate_claims()
+        except SystemExit as e:   # the validator aborts on an unexplained difference; report, don't exit
+            raise AssertionError(f"validator aborted on a fixture: {e}") from None
+        cls.statements = {f["record_id"]: f for f in stmts}
+        cls.claims = {f["record_id"]: f for f in claims}
 
     def test_returns_that_drop_volume_under_a_threshold_earn_nothing(self):
         self.assertNotIn("D901-Q1", self.statements)
