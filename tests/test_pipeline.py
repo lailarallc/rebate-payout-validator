@@ -213,9 +213,15 @@ class RuleArithmetic(unittest.TestCase):
             self.assertEqual(self.g.tier_for(volume), 1)
             self.assertEqual(self.g.correct_rebate(volume, 1), 0)
             self.assertEqual(self.g.growth_cents(volume, 10_000_000), 0)
-        # Not from the rulebook: B5.2 excludes only a missing baseline. Treating a zero baseline as
-        # none is growth_cents' own guard, pinned here so a change to it is deliberate (DECISIONS 2026-12-11).
+        # B5.2: a baseline of zero or less counts as no baseline, so no growth bonus (DECISIONS 2026-12-12).
         self.assertEqual(self.g.growth_cents(11_300_000, 0), 0)
+        self.assertEqual(self.g.growth_cents(11_300_000, -150_000), 0)
+
+    def test_b5_2_rulebook_states_the_zero_baseline_rule_the_code_applies(self):
+        # The published rulebook must say what growth_cents does, so the guard is rule, not code policy.
+        text = (ROOT / "rules" / "galewick-program-rules.md").read_text(encoding="utf-8")
+        b5_2 = text[text.index("B5.2"):text.index("### B6.")]
+        self.assertIn("A baseline of zero or less counts as no baseline.", " ".join(b5_2.split()))
 
     def test_b6_3_each_amount_rounds_down_to_the_cent(self):
         self.assertEqual(self.g.correct_rebate(5_070_099, 2), 88_726)       # $50,700.99 x 1.75% = $887.267...

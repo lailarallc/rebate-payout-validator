@@ -4,6 +4,11 @@
 
 **Live:** https://payoutmath.lailarallc.com (also https://payoutmath.pages.dev)
 
+## 2026-12-12 NEEDS-YOU pass
+
+- 2026-12-12 — #103 DONE: rulebook B5.2 says a baseline of zero or less counts as no baseline (matches `growth_cents`); validator output byte-identical; tests 32 → 33.
+- 2026-12-12 — #104 DONE (no change): FAILURES.md kept per owner ruling.
+
 ## 2026-12-11 improvement pass (batch run)
 
 - **Branch:** `claude/improve-2026-12-11`, worktree `C:\Users\mssha\projects\active\rebate-payout-validator-improve-2026-12-11`. Local commits only. Not pushed or merged.
