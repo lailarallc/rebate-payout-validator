@@ -156,10 +156,6 @@ class Pipeline(unittest.TestCase):
         self.assertNotIn("{{", (ROOT / "rules" / "galewick-program-rules.md").read_text(encoding="utf-8"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RuleArithmetic(unittest.TestCase):
     """Golden values computed by hand from rulebook v1.1 (rules/galewick-program-rules.md), not from code.
 
@@ -349,3 +345,7 @@ class ValidatorEdgeCases(unittest.TestCase):
 
     def test_rule_based_partial_payment_is_not_flagged(self):
         self.assertNotIn("X3", self.claims)
+
+
+if __name__ == "__main__":
+    unittest.main()
