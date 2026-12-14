@@ -156,10 +156,6 @@ class Pipeline(unittest.TestCase):
         self.assertNotIn("{{", (ROOT / "rules" / "galewick-program-rules.md").read_text(encoding="utf-8"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RuleArithmetic(unittest.TestCase):
     """Golden values computed by hand from rulebook v1.1 (rules/galewick-program-rules.md), not from code.
 
@@ -202,6 +198,39 @@ class RuleArithmetic(unittest.TestCase):
         self.assertEqual(self.g.amount_cents("GW-AC17", date(2025, 5, 1)), 12_000)
         self.assertEqual(self.g.amount_cents("GW-FG96", date(2025, 3, 15)), 9_000)   # furnaces: no spring rate
 
+    def test_b4_tier_upper_edges(self):
+        # One cent under a threshold stays in the lower tier and earns the lower tier's rate.
+        self.assertEqual(self.g.tier_for(16_379_999), 2)
+        self.assertEqual(self.g.correct_rebate(16_379_999, 2), 286_649)     # $163,799.99 x 1.75% = $2,866.49
+        self.assertEqual(self.g.tier_for(32_759_999), 3)
+        self.assertEqual(self.g.correct_rebate(32_759_999, 3), 1_064_699)   # $327,599.99 x 3.25% = $10,646.99
+        # Exactly $327,600 is Tier 4 with nothing above the threshold: 3.25% x $327,600 = $10,647.00
+        self.assertEqual(self.g.correct_rebate(32_760_000, 4), 1_064_700)
+
+    def test_b4_zero_and_negative_volume_earn_nothing(self):
+        # Returns can exceed a quarter's purchases (B3.2), so qualifying volume can be zero or negative.
+        for volume in (0, -150_000):
+            self.assertEqual(self.g.tier_for(volume), 1)
+            self.assertEqual(self.g.correct_rebate(volume, 1), 0)
+            self.assertEqual(self.g.growth_cents(volume, 10_000_000), 0)
+        # B5.2: a baseline of zero or less counts as no baseline, so no growth bonus (DECISIONS 2026-12-12).
+        self.assertEqual(self.g.growth_cents(11_300_000, 0), 0)
+        self.assertEqual(self.g.growth_cents(11_300_000, -150_000), 0)
+
+    def test_b5_2_rulebook_states_the_zero_baseline_rule_the_code_applies(self):
+        # The published rulebook must say what growth_cents does, so the guard is rule, not code policy.
+        for path in (ROOT / "rules" / "galewick-program-rules.md", ROOT / "web" / "static" / "rules" / "galewick-program-rules.md"):
+            text = path.read_text(encoding="utf-8")
+            start = text.index("B5.2 The **baseline**")
+            b5_2 = text[start:text.index("### B6.", start)]
+            self.assertIn("A baseline of zero or less counts as no baseline.", " ".join(b5_2.split()), path.name)
+        html = (ROOT / "web" / "src" / "lib" / "data" / "rules.html").read_text(encoding="utf-8")
+        self.assertIn("A baseline of zero or less counts as no baseline.", " ".join(html.split()))
+
+    def test_b6_3_each_amount_rounds_down_to_the_cent(self):
+        self.assertEqual(self.g.correct_rebate(5_070_099, 2), 88_726)       # $50,700.99 x 1.75% = $887.267...
+        self.assertEqual(self.g.growth_cents(11_300_099, 10_000_000), 84_750)  # $113,000.99 x 0.75% = $847.507...
+
     def test_a8_partial_is_a_quarter_of_the_bonus(self):
         self.assertEqual(self.g.PARTIAL_PCT, 25)
         self.assertEqual(self.g.amount_cents("GW-AC17", date_(2025, 6, 2)) * self.g.PARTIAL_PCT // 100, 3_000)
@@ -210,3 +239,123 @@ class RuleArithmetic(unittest.TestCase):
 def date_(y, m, d):
     from datetime import date
     return date(y, m, d)
+
+
+class ValidatorEdgeCases(unittest.TestCase):
+    """The validator on tiny hand-built ledgers: zero, negative, returned and tier-boundary records.
+
+    Points validate.DATA at a temporary folder, so the committed data is never read or written.
+    """
+
+    STATEMENT_COLS = ["distributor_id", "quarter", "volume_basis_cents", "tier_applied", "method_applied",
+                      "baseline_used_cents", "rebate_paid_cents", "growth_paid_cents", "total_paid_cents"]
+    CLAIM_COLS = ["claim_id", "contractor_id", "distributor_id", "serial", "invoice_serial", "ordered_model",
+                  "invoice_model", "claim_model", "install_date", "received_date", "invoice_doc_date",
+                  "registration_doc_date", "status", "denial_reason", "paid_cents"]
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import validate
+        cls.v = validate
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.real_data = validate.DATA
+        validate.DATA = Path(cls.tmp.name)
+        cls.addClassCleanup(setattr, validate, "DATA", cls.real_data)
+        d = Path(cls.tmp.name)
+
+        def write(name, cols, rows):
+            with open(d / name, "w", encoding="utf-8", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(cols)
+                w.writerows(rows)
+
+        write("distributors.csv", ["distributor_id", "name", "enrollment_date"],
+              [[f"D90{i}", f"Fixture {i}", "2020-01-01"] for i in range(1, 6)])
+        write("purchase_lines.csv", ["distributor_id", "invoice_date", "sku", "units", "amount_cents"], [
+            ["D901", "2025-01-10", "GW-AC15", 1, 5_100_000],   # returns pull this under the Tier 2 threshold
+            ["D902", "2025-01-10", "GW-AC15", 1, 5_100_000],
+            ["D903", "2025-01-10", "GW-AC15", 1, 100_000],     # returns exceed purchases
+            ["D904", "2025-01-10", "GW-AC15", 1, 5_070_000],   # exactly the Tier 2 threshold
+            ["D905", "2025-01-10", "GW-AC15", 1, 4_000_000],   # Q1 Tier 1 ...
+            ["D905", "2025-04-10", "GW-AC15", 1, 5_070_000],   # ... Q2 exactly Tier 2
+        ])
+        write("return_credits.csv", ["distributor_id", "credit_date", "sku", "units", "amount_cents"], [
+            ["D901", "2025-02-10", "GW-AC15", 1, 30_001],
+            ["D902", "2025-02-10", "GW-AC15", 1, 30_001],
+            ["D903", "2025-02-10", "GW-AC15", 1, 300_000],
+        ])
+        write("baselines_2024.csv", ["distributor_id", "quarter", "qualifying_volume_cents"],
+              [["D903", 1, 1_000_000]])
+        write("rebate_statements.csv", cls.STATEMENT_COLS, [
+            ["D901", 1, 5_069_999, 1, "none", "", 0, 0, 0],                 # correct: Tier 1 after returns
+            ["D902", 1, 5_100_000, 2, "retroactive", "", 89_250, 0, 89_250],  # returns ignored
+            ["D903", 1, -200_000, 1, "none", 1_000_000, 0, 0, 0],           # correct: negative volume, $0
+            ["D904", 1, 5_070_000, 1, "none", "", 0, 0, 0],                 # boundary paid as Tier 1
+            ["D905", 1, 4_000_000, 1, "none", "", 0, 0, 0],                 # correct
+            ["D905", 2, 5_070_000, 1, "none", "", 0, 0, 0],                 # Q1 tier carried into Q2
+        ])
+        write("contractors.csv", ["contractor_id", "name", "enrollment_date", "end_date", "home_distributor_id"],
+              [["C9001", "Fixture Heating", "2020-01-01", "", "D901"]])
+        write("serial_collisions.csv", ["serial", "model", "distributor_id"], [])
+        write("claims.csv", cls.CLAIM_COLS, [
+            # correct denial: ineligible model, paid $0, owed $0
+            ["X1", "C9001", "D901", "S1", "S1", "GW-AC13", "GW-AC13", "GW-AC13", "2025-06-02", "2025-06-20",
+             "2025-06-05", "2025-06-05", "denied", "Ineligible model", 0],
+            # last spring day paid the standard rate: $120 paid, $180 owed
+            ["X2", "C9001", "D901", "S2", "S2", "GW-AC17", "GW-AC17", "GW-AC17", "2025-04-30", "2025-05-10",
+             "2025-05-01", "2025-05-01", "paid", "", 12_000],
+            # registration 69 days after install (9 past the deadline), inside the A8 grace: 25% of $120 paid, correct
+            ["X3", "C9001", "D901", "S3", "S3", "GW-AC17", "GW-AC17", "GW-AC17", "2025-06-02", "2025-07-15",
+             "2025-06-05", "2025-08-10", "paid", "", 3_000],
+        ])
+        try:
+            stmts, _, cls.n_statements = validate.validate_statements()
+            claims, _, cls.n_claims, _, _ = validate.validate_claims()
+        except SystemExit as e:   # the validator aborts on an unexplained difference; report, don't exit
+            raise AssertionError(f"validator aborted on a fixture: {e}") from None
+        cls.statements = {f["record_id"]: f for f in stmts}
+        cls.claims = {f["record_id"]: f for f in claims}
+
+    def test_every_fixture_row_was_read_and_only_the_expected_ones_flagged(self):
+        self.assertEqual((self.n_statements, self.n_claims), (6, 3))
+        self.assertEqual(set(self.statements), {"D902-Q1", "D904-Q1", "D905-Q2"})
+        self.assertEqual(set(self.claims), {"X2"})
+
+    def test_returns_that_drop_volume_under_a_threshold_earn_nothing(self):
+        self.assertNotIn("D901-Q1", self.statements)
+
+    def test_ignored_returns_are_class_14_and_fully_overpaid(self):
+        f = self.statements["D902-Q1"]
+        self.assertEqual(f["classes"], [14])
+        self.assertEqual((f["paid_cents"], f["earned_cents"], f["delta_cents"]), (89_250, 0, 89_250))
+
+    def test_negative_qualifying_volume_paid_zero_is_not_flagged(self):
+        self.assertNotIn("D903-Q1", self.statements)
+
+    def test_exact_threshold_paid_at_tier_1_is_underpaid(self):
+        f = self.statements["D904-Q1"]
+        self.assertEqual(f["classes"], [12])
+        self.assertEqual((f["earned_cents"], f["delta_cents"]), (88_725, -88_725))
+
+    def test_prior_quarter_tier_carried_forward_is_class_17(self):
+        f = self.statements["D905-Q2"]
+        self.assertEqual(f["classes"], [17])
+        self.assertEqual((f["earned_cents"], f["delta_cents"]), (88_725, -88_725))
+
+    def test_correct_zero_payment_is_not_flagged(self):
+        self.assertNotIn("X1", self.claims)
+
+    def test_spring_boundary_paid_standard_rate_is_class_9_underpaid(self):
+        f = self.claims["X2"]
+        self.assertEqual(f["classes"], [9])
+        self.assertEqual(f["delta_cents"], -6_000)
+
+    def test_rule_based_partial_payment_is_not_flagged(self):
+        self.assertNotIn("X3", self.claims)
+
+
+if __name__ == "__main__":
+    unittest.main()

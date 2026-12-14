@@ -178,7 +178,7 @@ volume is at least **113%** of its baseline.
 
 B5.2 The **baseline** is the distributor's qualifying volume for the **same quarter of 2024**,
 calculated under B3. Baselines are listed in Table B3. A distributor with no 2024 baseline
-cannot earn the growth bonus.
+cannot earn the growth bonus. A baseline of zero or less counts as no baseline.
 
 ### B6. Payment
 

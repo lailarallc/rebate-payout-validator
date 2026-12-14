@@ -21,6 +21,17 @@ Items 1–4 of the original arc are done: rulebook (v1.1), generator, bound chec
 1. ~~Public flip~~: done 2026-11-02.
 2. Then stable maintenance only: re-run `/improve` on the next-review date in the Improvement History below.
 
+## Arc: improvement pass 2026-12-11 (payout edge-case tests)
+
+- **Goal:** Improvement pass: pin the payout math at its edges (zero, negative, returned, tier-boundary) with tests that do not borrow the code's own arithmetic, and close the workflow-file gap.
+- **Why this arc, why now:** Scheduled review, overdue since 2026-11-30 (batch run, no owner interview). Open owner items: `FAILURES.md` missing; two latent validator gaps from the 2026-11-02 review. Audit found: golden values covered only the lower side of each threshold; the validator had no fixture-level test of returns, negative volume, boundary pay or a carried-forward tier.
+- **Tasks:**
+  - [x] Golden values: one cent under T3 and T4, exactly T4, zero and negative volume, B6.3 round-down.
+  - [x] `ValidatorEdgeCases`: the validator on a hand-built temp ledger (returns under a threshold, ignored returns #14, negative volume, exact threshold paid Tier 1 #12, carried-forward tier #17, correct $0 denial, last spring day #9, rule-based A8 partial).
+  - [x] Code-review fixes (5 commits) and `FAILURES.md`.
+- **Out of scope:** a defect class for a not-enrolled distributor paid (B1) and for a full payment on an A8 partial; the rulebook's silence on a zero baseline. All three are owner rulings (HANDOFF, Needs you). Web build not re-run: no web file changed.
+- **Definition of done:** `python -I -m unittest discover -s tests -v` passes 32 tests; a mutation removing return netting fails `ValidatorEdgeCases`; committed artifacts unchanged (`git diff --exit-code` on the generated paths).
+
 ## Improvement History
 
 ### 2026-11-02 — Improvement pass
@@ -33,3 +44,13 @@ Items 1–4 of the original arc are done: rulebook (v1.1), generator, bound chec
   - `FAILURES.md` is not created yet. Global rules require confirming before a state file is created, so it waits for the owner's word.
   - Latent risks from the code review are recorded in DECISIONS: A8 full-paid has no class, and stacked #13/#15 statements could net within a record.
 - **Next review:** 2026-11-30.
+
+### 2026-12-11 — Improvement pass
+- **Trigger:** scheduled review (overdue since 2026-11-30), batch run without an owner interview.
+- **What was reviewed:** workflow files, code, tests, dependencies, docs, git hygiene, secrets (gitleaks history + tree), a hand security pass, a data review of the payout math, and a five-reviewer `ce-code-review`.
+- **What was fixed:**
+  - 3 golden-value tests (tier upper edges, zero/negative volume, B6.3 round-down) and 9 `ValidatorEdgeCases` tests on a temp ledger. Tests: 20 to 32.
+  - Review fixes: validator abort reported as a test error; class 17 case; positive "only these flagged" assertion; zero-baseline check labelled as code policy; `unittest.main` guard moved to the end.
+  - `FAILURES.md` created.
+- **Deferred:** B1 not-enrolled and A8 full-paid have no defect class (validator aborts loudly; 0 cases today); rulebook silent on a zero baseline. Owner rulings.
+- **Next review:** 2027-01-08.

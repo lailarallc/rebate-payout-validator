@@ -4,6 +4,24 @@
 
 **Live:** https://payoutmath.lailarallc.com (also https://payoutmath.pages.dev)
 
+## 2026-12-12 NEEDS-YOU pass
+
+- 2026-12-12 — #103 DONE: rulebook B5.2 says a baseline of zero or less counts as no baseline (matches `growth_cents`); validator output byte-identical; tests 32 → 33.
+- 2026-12-12 — #104 DONE (no change): FAILURES.md kept per owner ruling.
+
+## 2026-12-11 improvement pass (batch run)
+
+- **Branch:** `claude/improve-2026-12-11`, worktree `C:\Users\mssha\projects\active\rebate-payout-validator-improve-2026-12-11`. Local commits only. Not pushed or merged.
+- **Done:** payout edge-case tests (zero, negative, returned, tier-boundary, carried-forward tier), 5 code-review fixes, and `FAILURES.md`. `python -I -m unittest discover -s tests -v` now runs 32 tests (was 20), all passing. Generated artifacts are unchanged. gitleaks found no leaks in history or the tree.
+- **Next:** owner reviews Needs you. The branch is test- and doc-only, so it can merge once reviewed. Next review 2027-01-08.
+- **Needs you:**
+  1. A distributor paid for a quarter it was not fully enrolled in (B1) has no defect class, and the validator aborts on it. 0 cases today. Add a 19th class, or leave it?
+  2. A full payment on an A8 partial claim has no class, and the validator aborts (carried from 2026-11-02). 0 cases.
+  3. Rulebook B5.2 is silent on a zero baseline. The code treats zero as no baseline. Add a clause to the rulebook template, or leave it? No figure moves.
+  4. `FAILURES.md` was created under the batch brief, against the 2026-11-02 "wait for the owner's word". Keep it?
+- **Left alone:** the shared checkout is on `main` at c1283ed, 3 commits behind origin/main. Also left alone: worktree `rebate-payout-validator-mobile-tables` (`fix/mobile-tables-stack`) and the remote branch `fix/voice-dashes`, both other sessions' work.
+- **Lower-priority review items not done:** fixture IDs as named constants; `sys.path` cleanup in `ValidatorEdgeCases`; claim edges at A8 grace day 75/76, the first spring day and the filing deadline; a validator-level growth-bonus case.
+
 ## Where it stands (2026-10-22, ccdcea3)
 
 - **Universe** (owner-approved channel; DECISIONS):
