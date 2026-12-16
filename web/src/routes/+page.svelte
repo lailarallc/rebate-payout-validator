@@ -364,7 +364,7 @@
 		<p class="body">
 			Galewick Climate Systems is an invented HVAC manufacturer. Its {count(S.universe.claims)} claims and
 			{count(S.universe.statements)} rebate statements are synthetic and generated from a fixed seed. The kinds of
-			error come from nineteen years of incentive-program operations. How often each one occurs follows a stated
+			error come from over twenty years of incentive-program operations. How often each one occurs follows a stated
 			scale, because no published source breaks claim errors down by type. Each kind of error is seeded at
 			its rate times the number of claims or rebate statements, rounded to a whole case (at least one), so the
 			counts repeat by design. Every rule value in the
