@@ -59,7 +59,7 @@ The live site serves its data as files, so the page is not the only way in:
 - Python 3.13, standard library only: generator, validator, bound check, site data, tests.
 - SvelteKit static site: `@sveltejs/kit` ^2.70.3, `svelte` ^5.56.10, `@sveltejs/adapter-static` ^3.0.10, `@sveltejs/vite-plugin-svelte` ^7.3.0, `vite` ^8.2.2.
 - Lailara frame v1.5.1, vendored in `web/static/lailara/`.
-- Cloudflare Pages, deployed by `lailarallc/reusable-workflows/.github/workflows/pages-deploy.yml@v1` after a CI job re-runs the pipeline and refuses stale artifacts.
+- Cloudflare Pages, deployed by `lailarallc/reusable-workflows/.github/workflows/pages-deploy.yml@3efbd38f22f2b9f9c805786a644b8711502c8779` after a CI job re-runs the pipeline and refuses stale artifacts.
 <!-- generated:stack:end -->
 
 ## Run
