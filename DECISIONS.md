@@ -172,3 +172,11 @@
 - **2026-12-12 — NEEDS-YOU #103 and #104 (owner rulings applied; batch, no owner present).**
   - **#103: B5.2 now states the zero-baseline rule.** Owner ruling: add the clause matching the code. The template's B5.2 gains "A baseline of zero or less counts as no baseline." (the code guard is `baseline <= 0`, so the clause says "or less", not just zero). The 2026-12-11 "code policy, not rulebook" entry above is superseded. Only the three rendered rulebook files change; `data/`, `build/`, `flagged.json` and `summary.json` hash identical to before. Call taken: rulebook version stays 1.1 with no changelog line. A bump moves `rules_version` on the site and README for a clarification that changes no figure; flagged for Max.
   - **#104: FAILURES.md kept.** Owner ruling: keep it. No change.
+
+## 2026-12-18 — Class 19 is checked, not planted
+
+- **Decision (owner):** one new class covers two payout errors the validator used to abort on: a distributor paid for a quarter it was not enrolled for in full (B1.1), and full payment on a claim that earned the A8.2 partial.
+- **Why:** 0 cases exist, so no example is planted. The 129 defects, the 18 planted classes and all dollars stay as published.
+- **How:** origin "calculated", family "both", after A2.1 and before B3.3 in the C2 order. A claim that also breaks another rule keeps that rule; class 19 applies only to an otherwise valid claim. The page lists a grouped rule only if some decision broke it.
+- **Scope:** `validate.py`, the rulebook's class table, `build_site_data.py`, `build_readme.py`, the page's grouping, tests.
+- **Do not:** plant a class-19 record, or say the ledger contains 19 classes. It checks for 19 and holds 18.

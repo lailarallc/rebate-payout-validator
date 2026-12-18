@@ -16,7 +16,7 @@ and what was earned but never paid, at the same size, never netted.
 - **$17,597 of $521,804 approved for payout should never have been approved. $7,336 earned under the program's own rules was never paid.** The two are reported separately and never netted.
 - Galewick paid 1,084 contractor install bonuses (from 1,235 claims) and issued 80 quarterly distributor rebate statements: $119,833 in bonuses and $401,971 in rebates.
 - 129 payout decisions break a rule: 119 claims and 10 rebate statements. 16 break more than one.
-- The validator recovers all 129 planted defects and flags nothing else. All 18 defect classes are present; 9 have enough cases to be ranked on the page, and the rest are grouped by program.
+- The validator recovers all 129 planted defects and flags nothing else. It checks for 19 defect classes; the ledger holds 18 of them, and 9 have enough cases to be ranked on the page. The rest are grouped by program.
 - The channel: 42 contractors, 20 distributors, $13,990,157 of equipment sell-in. Rulebook v1.1, with tiers at $50,700 / $163,800 / $327,600 a quarter.
 - Defect share of paid install-bonus claims: 8.8%, inside the 6–15% a rebate-audit vendor reports. Overpaid dollars as a share of approved: 3.4%, outside the 10–15% of a 2013 vendor press release. The gap is disclosed; error rates were not tuned to close it.
 <!-- generated:findings:end -->

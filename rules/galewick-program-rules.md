@@ -234,6 +234,7 @@ evidence.
 | 16 | Ineligible SKUs in volume | B3.3 | Over | Non-Table B1 lines counted in qualifying volume |
 | 17 | Earned tier paid at a lower tier | B4.2 | Under | Prior-quarter tier carried forward after the distributor moved up |
 | 18 | Partial payment with no rule basis | A8.3 | Over or under | 0 < paid < full amount, and A8.2 does not apply |
+| 19 | Paid in full when less was earned | B1.1, A8.2 | Over | Distributor enrolled after the quarter began but was paid; or one document was late under A8.2 and the claim was paid the full amount |
 
 **Note on #12 vs. #17:** #12 is a tier set from the wrong volume figure or the wrong threshold
 comparison. #17 is a tier never recalculated: the prior quarter's lower tier was reused.

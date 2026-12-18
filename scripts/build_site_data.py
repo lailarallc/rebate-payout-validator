@@ -29,7 +29,7 @@ MIN_DISPLAY = 5  # fleet 5-per-bucket floor: smaller classes are grouped into "o
 
 # Where a defect starts: in what a member submitted, or in Galewick's own calculation.
 ORIGIN = {c: "submitted" for c in (1, 2, 4, 5, 6, 7, 8, 10)}
-ORIGIN.update({c: "calculated" for c in (3, 9, 11, 12, 13, 14, 15, 16, 17, 18)})
+ORIGIN.update({c: "calculated" for c in (3, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19)})
 
 
 def dump(path, obj):
