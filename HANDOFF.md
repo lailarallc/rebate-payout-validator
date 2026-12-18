@@ -4,8 +4,19 @@
 
 **Live:** https://payoutmath.lailarallc.com (also https://payoutmath.pages.dev)
 
-## 2026-12-12 NEEDS-YOU pass
+## 2026-12-18 12:08
 
+**What changed:** A 19th rule, "Paid in full when less was earned": a distributor paid for a part quarter (B1.1), or a late-document claim paid in full (A8.2).
+
+**Why:** Either one made the validator abort. Owner ruling, 2026-12-18: check for it, plant no examples.
+
+**State:** 129 defects, 18 planted classes and every dollar are unchanged. Tests 33 → 36. Page checked at 1440 and 375.
+
+**Next:** Needs-you items 1 and 2 of 2026-12-11 are closed. Next review 2027-01-08.
+
+---
+
+## 2026-12-12 NEEDS-YOU pass
 - 2026-12-12 — #103 DONE: rulebook B5.2 says a baseline of zero or less counts as no baseline (matches `growth_cents`); validator output byte-identical; tests 32 → 33.
 - 2026-12-12 — #104 DONE (no change): FAILURES.md kept per owner ruling.
 

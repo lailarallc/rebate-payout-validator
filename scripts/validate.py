@@ -42,9 +42,10 @@ CLASSES = {
     16: ("Ineligible SKUs in volume", "B3.3", "eligibility", "tier"),
     17: ("Earned tier paid at a lower tier", "B4.2", "math", "tier"),
     18: ("Partial payment with no rule basis", "A8.3", "math", "spiff"),
+    19: ("Paid in full when less was earned", "B1.1 / A8.2", "eligibility", "both"),
 }
 # Fixed precedence (rulebook Part C2): eligibility -> evidence -> math, rule order within group.
-PRECEDENCE = [10, 4, 7, 16, 1, 2, 3, 5, 6, 8, 9, 18, 11, 14, 12, 17, 13, 15]
+PRECEDENCE = [10, 4, 7, 19, 16, 1, 2, 3, 5, 6, 8, 9, 18, 11, 14, 12, 17, 13, 15]
 
 ALL_TABLE_AMOUNTS = {100 * m[k] for m in ELIGIBLE.values() for k in ("standard_usd", "spring_usd")}
 
@@ -168,6 +169,10 @@ def validate_claims():
                 else:
                     present[18] = (f"Paid {money(paid)} of {money(full)}; matches no Table A1 amount "
                                    f"and A8.2 does not apply")
+        # A8.2: a valid claim with one late document earns the partial, not the full amount
+        if partial and not v and paid == full:
+            present[19] = (f"Filed on time with one document late: earns {PARTIAL_PCT}% of {money(full)}, "
+                           f"{money(earned)}; paid in full")
         if paid == 0 and earned > 0:
             if (r["serial"], model) in coll_keys and r["denial_reason"] == "Duplicate serial":
                 present[3] = f"Serial {r['serial']} + {model} is a listed manufacturing collision (Table A2)"
@@ -231,6 +236,9 @@ def validate_statements():
             continue
 
         present = {}
+        if not enrolled and paid > 0:
+            present[19] = (f"Enrolled {dist[k[0]]['enrollment_date']}, after Q{k[1]} began: "
+                           f"the quarter earns $0.00; paid {money(paid)}")
         extra = basis - q
         nb, rt = nonb1.get(k, 0), ret.get(k, 0)
         if extra in (nb, nb + rt) and nb > 0 and extra != 0:

@@ -31,15 +31,15 @@
 		A1: 'a1-who-can-earn', A2: 'a2-what-earns-and-how-much', A3: 'a3-when-the-install-must-happen',
 		A4: 'a4-when-the-claim-must-be-filed', A5: 'a5-what-documentation-is-required',
 		A6: 'a6-one-bonus-per-unit', A7: 'a7-substitutions', A8: 'a8-reduced-payment-for-late-documentation',
-		A9: 'a9-paying-earned-bonuses', B3: 'b3-qualifying-volume', B4: 'b4-tiers-and-rates', B5: 'b5-growth-bonus'
+		A9: 'a9-paying-earned-bonuses', B1: 'b1-who-can-earn', B3: 'b3-qualifying-volume', B4: 'b4-tiers-and-rates', B5: 'b5-growth-bonus'
 	};
 	const ruleHref = (rule) => '/rules#' + (SECTION[rule.slice(0, 2)] ?? '');
 
 	// ---------------------------------------------------------------- verdict charts
 	// Classes under the display floor, grouped by program (install bonus vs rebate statement).
-	const OTHER_LABEL = { spiff: 'Other install-bonus rules', tier: 'Other rebate-statement rules' };
+	const OTHER_LABEL = { spiff: 'Other install-bonus rules', tier: 'Other rebate-statement rules', both: 'Rules that cover both programs' };
 	function otherGroups(list) {
-		return ['spiff', 'tier']
+		return ['spiff', 'tier', 'both']
 			.map((f) => ({ f, list: list.filter((c) => c.family === f) }))
 			.filter((g) => g.list.length)
 			.map((g) => ({ ...g, label: OTHER_LABEL[g.f] + ' (fewer than ' + S.min_display + ' decisions each)', rules: [...new Set(g.list.map((c) => c.rule))].join(', ') }));
@@ -71,7 +71,8 @@
 		return {
 			...g,
 			rows: rows.filter((c) => c.shown).sort((a, b) => b.over_cents + b.under_cents - (a.over_cents + a.under_cents)),
-			other: otherGroups(rows.filter((c) => !c.shown)),
+			// A rule no decision broke is not listed as broken.
+			other: otherGroups(rows.filter((c) => !c.shown && c.present_count > 0)),
 			over: rows.reduce((s, c) => s + c.over_cents, 0),
 			under: rows.reduce((s, c) => s + c.under_cents, 0),
 			records: rows.reduce((s, c) => s + c.primary_count, 0)

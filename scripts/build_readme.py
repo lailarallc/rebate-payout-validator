@@ -42,6 +42,7 @@ def findings():
     r, b, s, p = load("build/results.json"), load("build/bound_check.json"), load("web/src/lib/data/summary.json"), load("rules/parameters.json")
     v, u, fam = r["verdict"], r["universe"], r["families"]
     planted = len(rows("data/planted.csv"))
+    planted_classes = len({c for x in rows("data/planted.csv") for c in x["classes"].split(";")})
     sellin = sum(int(x["amount_cents"]) for x in rows("data/purchase_lines.csv") if x["sku"].startswith("GW-"))
     shown = sum(1 for c in s["classes"] if c["shown"])
     bounds = {x["id"]: x for x in b["bounds"]}
@@ -56,9 +57,9 @@ def findings():
         f"{usd(fam['tier']['paid_cents'])} in rebates.",
         f"- {v['flagged_records']} payout decisions break a rule: {fam['spiff']['flagged_records']} claims and "
         f"{fam['tier']['flagged_records']} rebate statements. {v['multi_defect_records']} break more than one.",
-        f"- The validator recovers all {planted} planted defects and flags nothing else. All "
-        f"{len(r['classes'])} defect classes are present; {shown} have enough cases to be ranked on the page, "
-        "and the rest are grouped by program.",
+        f"- The validator recovers all {planted} planted defects and flags nothing else. It checks for "
+        f"{len(r['classes'])} defect classes; the ledger holds {planted_classes} of them, and {shown} have enough "
+        "cases to be ranked on the page. The rest are grouped by program.",
         f"- The channel: {len(rows('data/contractors.csv'))} contractors, {len(rows('data/distributors.csv'))} "
         f"distributors, {usd(sellin)} of equipment sell-in. Rulebook v{RULES_VERSION}, with tiers at "
         f"{usd(100 * t[1]['threshold_usd'])} / {usd(100 * t[2]['threshold_usd'])} / {usd(100 * t[3]['threshold_usd'])} a quarter.",

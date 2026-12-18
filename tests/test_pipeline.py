@@ -71,9 +71,11 @@ class Pipeline(unittest.TestCase):
             want = {r["record_id"]: r["classes"] for r in csv.DictReader(f)}
         self.assertEqual(got, want)
 
-    def test_every_class_is_planted(self):
+    def test_every_class_is_planted_except_19(self):
+        # Class 19 is checked, never planted (owner, 2026-12-18): ValidatorEdgeCases covers it.
         present = {c["class"] for c in self.results["classes"] if c["present_count"] > 0}
         self.assertEqual(present, set(range(1, 19)))
+        self.assertEqual({c["class"] for c in self.results["classes"]}, set(range(1, 20)))
 
     def test_primary_dollars_sum_to_verdict(self):
         v, cls = self.results["verdict"], self.results["classes"]
@@ -101,7 +103,7 @@ class Pipeline(unittest.TestCase):
         walk(self.results)
 
     def test_primary_class_direction_matches_rulebook(self):
-        over_only = {1, 2, 4, 5, 6, 7, 8, 10, 14, 16}
+        over_only = {1, 2, 4, 5, 6, 7, 8, 10, 14, 16, 19}
         under_only = {3, 11, 17}
         for f in self.results["flagged"]:
             if f["primary"] in over_only:
@@ -273,7 +275,8 @@ class ValidatorEdgeCases(unittest.TestCase):
                 w.writerows(rows)
 
         write("distributors.csv", ["distributor_id", "name", "enrollment_date"],
-              [[f"D90{i}", f"Fixture {i}", "2020-01-01"] for i in range(1, 6)])
+              [[f"D90{i}", f"Fixture {i}", "2020-01-01"] for i in range(1, 6)]
+              + [["D906", "Fixture 6", "2025-01-02"], ["D907", "Fixture 7", "2025-01-01"]])
         write("purchase_lines.csv", ["distributor_id", "invoice_date", "sku", "units", "amount_cents"], [
             ["D901", "2025-01-10", "GW-AC15", 1, 5_100_000],   # returns pull this under the Tier 2 threshold
             ["D902", "2025-01-10", "GW-AC15", 1, 5_100_000],
@@ -281,6 +284,9 @@ class ValidatorEdgeCases(unittest.TestCase):
             ["D904", "2025-01-10", "GW-AC15", 1, 5_070_000],   # exactly the Tier 2 threshold
             ["D905", "2025-01-10", "GW-AC15", 1, 4_000_000],   # Q1 Tier 1 ...
             ["D905", "2025-04-10", "GW-AC15", 1, 5_070_000],   # ... Q2 exactly Tier 2
+            ["D906", "2025-01-10", "GW-AC15", 1, 5_070_000],   # enrolled the day after Q1 began
+            ["D906", "2025-04-10", "GW-AC15", 1, 5_070_000],
+            ["D907", "2025-01-10", "GW-AC15", 1, 5_070_000],   # enrolled the day Q1 began
         ])
         write("return_credits.csv", ["distributor_id", "credit_date", "sku", "units", "amount_cents"], [
             ["D901", "2025-02-10", "GW-AC15", 1, 30_001],
@@ -296,6 +302,9 @@ class ValidatorEdgeCases(unittest.TestCase):
             ["D904", 1, 5_070_000, 1, "none", "", 0, 0, 0],                 # boundary paid as Tier 1
             ["D905", 1, 4_000_000, 1, "none", "", 0, 0, 0],                 # correct
             ["D905", 2, 5_070_000, 1, "none", "", 0, 0, 0],                 # Q1 tier carried into Q2
+            ["D906", 1, 5_070_000, 2, "retroactive", "", 88_725, 0, 88_725],  # paid for a part quarter
+            ["D906", 2, 5_070_000, 2, "retroactive", "", 88_725, 0, 88_725],  # correct: full quarter
+            ["D907", 1, 5_070_000, 2, "retroactive", "", 88_725, 0, 88_725],  # correct: full quarter
         ])
         write("contractors.csv", ["contractor_id", "name", "enrollment_date", "end_date", "home_distributor_id"],
               [["C9001", "Fixture Heating", "2020-01-01", "", "D901"]])
@@ -310,6 +319,12 @@ class ValidatorEdgeCases(unittest.TestCase):
             # registration 69 days after install (9 past the deadline), inside the A8 grace: 25% of $120 paid, correct
             ["X3", "C9001", "D901", "S3", "S3", "GW-AC17", "GW-AC17", "GW-AC17", "2025-06-02", "2025-07-15",
              "2025-06-05", "2025-08-10", "paid", "", 3_000],
+            # the same late registration, paid the full $120: $30 owed
+            ["X4", "C9001", "D901", "S4", "S4", "GW-AC17", "GW-AC17", "GW-AC17", "2025-06-02", "2025-07-15",
+             "2025-06-05", "2025-08-10", "paid", "", 12_000],
+            # X3's serial filed again, also late and paid in full: a duplicate, not class 19
+            ["X5", "C9001", "D901", "S3", "S3", "GW-AC17", "GW-AC17", "GW-AC17", "2025-06-02", "2025-07-16",
+             "2025-06-05", "2025-08-10", "paid", "", 12_000],
         ])
         try:
             stmts, _, cls.n_statements = validate.validate_statements()
@@ -320,9 +335,22 @@ class ValidatorEdgeCases(unittest.TestCase):
         cls.claims = {f["record_id"]: f for f in claims}
 
     def test_every_fixture_row_was_read_and_only_the_expected_ones_flagged(self):
-        self.assertEqual((self.n_statements, self.n_claims), (6, 3))
-        self.assertEqual(set(self.statements), {"D902-Q1", "D904-Q1", "D905-Q2"})
-        self.assertEqual(set(self.claims), {"X2"})
+        self.assertEqual((self.n_statements, self.n_claims), (9, 5))
+        self.assertEqual(set(self.statements), {"D902-Q1", "D904-Q1", "D905-Q2", "D906-Q1"})
+        self.assertEqual(set(self.claims), {"X2", "X4", "X5"})
+
+    def test_part_quarter_enrollment_paid_is_class_19(self):
+        f = self.statements["D906-Q1"]
+        self.assertEqual(f["classes"], [19])
+        self.assertEqual((f["earned_cents"], f["delta_cents"]), (0, 88_725))
+
+    def test_late_document_paid_in_full_is_class_19(self):
+        f = self.claims["X4"]
+        self.assertEqual(f["classes"], [19])
+        self.assertEqual((f["earned_cents"], f["delta_cents"]), (3_000, 9_000))
+
+    def test_duplicate_with_a_late_document_stays_a_duplicate(self):
+        self.assertEqual(self.claims["X5"]["classes"], [1])
 
     def test_returns_that_drop_volume_under_a_threshold_earn_nothing(self):
         self.assertNotIn("D901-Q1", self.statements)
