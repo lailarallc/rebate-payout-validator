@@ -68,3 +68,15 @@ npm --prefix web run build
 ```
 
 Commit the regenerated artifacts. CI refuses to deploy if they are stale.
+
+## 2026-12-21 13:43
+
+**What changed:** SvelteKit moved to 2.70.4 and the other build tools updated within their major versions; cookie held at 0.7.2 or later by an npm override.
+
+**Why:** OPEN-ITEMS #75: Dependabot and code-scan alerts.
+
+**State:** The new build matches the old one pixel for pixel at 1440 and 375. 36 tests pass. Nothing visitors see changed. Four SvelteKit alerts stay open: their only fix is version 3, and they concern server features this static site does not use.
+
+**Next:** Nothing open from this change.
+
+---
