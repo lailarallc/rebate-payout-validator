@@ -2,10 +2,12 @@
 
 **Live:** https://payoutmath.lailarallc.com
 
-Incentive programs pay against rules, and almost nobody re-derives the payouts from those rules.
-Payout Math re-derives every contractor install bonus and every distributor volume rebate in one
-program year from the program's own published rulebook. It reports what was paid but never earned
-and what was earned but never paid, at the same size, never netted.
+An incentive program pays against written rules. A claim can be approved, or denied, and the
+decision can still be wrong, because the rules set what is owed. I worked out every contractor
+install bonus and every distributor volume rebate in one program year again from the program's own
+published rulebook. That is what re-derived means here. Payout Math reports what was paid and never
+earned, and what was earned and never paid, at the same size and never netted. Open the tool and
+pick any wrong decision to see every rule it was checked against, in order.
 
 ## What it finds
 
@@ -21,10 +23,12 @@ and what was earned but never paid, at the same size, never netted.
 - Defect share of paid install-bonus claims: 8.8%, inside the 6–15% a rebate-audit vendor reports. Overpaid dollars as a share of approved: 3.4%, outside the 10–15% of a 2013 vendor press release. The gap is disclosed; error rates were not tuned to close it.
 <!-- generated:findings:end -->
 
-Galewick Climate Systems is an invented HVAC manufacturer. Its contractors, distributors, claims,
-statements, and rulebook are synthetic and seed-locked; the method is real. Every rule value is a
-seeded draw from a range with a stated basis, and every flag on the page names the rule it breaks
-and can be checked by hand against the [published rules](https://payoutmath.lailarallc.com/rules).
+Galewick Climate Systems is an invented HVAC manufacturer, and its figures are a synthetic dataset.
+Its contractors, distributors, claims, statements and rulebook are generated from a fixed starting
+number, so the same data comes out on every run. Every rule value was drawn at random from a range
+with a stated basis. Every wrong decision on the page shows its rule trail, and can be checked by
+hand against the [published rules](https://payoutmath.lailarallc.com/rules). The write-up is at
+[lailarallc.com/work/payout-math](https://lailarallc.com/work/payout-math).
 
 ## How it works
 
@@ -35,7 +39,8 @@ and can be checked by hand against the [published rules](https://payoutmath.lail
   computes earned against paid for every claim and statement. It never reads the planted truth.
 - `scripts/bound_check.py` compares the result with published ranges and reports pass or fail.
   It never adjusts anything.
-- `scripts/build_site_data.py` and `web/` publish the verdict, the claims, and the program view.
+- `scripts/build_site_data.py` and `web/` publish the result, every wrong decision with its rule
+  trail, the program view, and a one-page summary to print or save as a PDF.
 
 Design decisions, realism reviews, and anchors: [DECISIONS.md](DECISIONS.md),
 [docs/realism-review.md](docs/realism-review.md), [docs/anchors-research.md](docs/anchors-research.md).
@@ -47,7 +52,9 @@ The live site serves its data as files, so the page is not the only way in:
 - `/data/flagged.json`: every payout decision that breaks a rule. The keys are `id` (claim or
   statement), `t` (`c` claim, `s` statement), `m` and `n` (member id and name), `p` (paid cents),
   `e` (earned cents), `d` (difference in cents, positive when overpaid), `k` (every defect class
-  broken), `pk` (the primary class), `ev` (evidence for each class in `k`, in order).
+  broken), `pk` (the primary class), `ev` (evidence for each class in `k`, in order), `tr` (the rule
+  trail: one `[rule, status, facts]` entry for each rule checked, in the rulebook's order, where the
+  status is `p` pass, `f` fail, `n` does not apply, `r` the result).
 - `/rules/galewick-program-rules.md`: the published rulebook as plain text.
 - In the repo: `build/results.json` (verdict, classes, every flagged record with full evidence),
   `build/bound_check.json`, and the program's system data in `data/`. The planted defects
@@ -58,7 +65,7 @@ The live site serves its data as files, so the page is not the only way in:
 <!-- generated:stack:begin -->
 - Python 3.13, standard library only: generator, validator, bound check, site data, tests.
 - SvelteKit static site: `@sveltejs/kit` ^2.70.3, `svelte` ^5.56.10, `@sveltejs/adapter-static` ^3.0.10, `@sveltejs/vite-plugin-svelte` ^7.3.0, `vite` ^8.2.2.
-- Lailara frame v1.5.1, vendored in `web/static/lailara/`.
+- Lailara frame v1.6.0, vendored in `web/static/lailara/`.
 - Cloudflare Pages, deployed by `lailarallc/reusable-workflows/.github/workflows/pages-deploy.yml@3efbd38f22f2b9f9c805786a644b8711502c8779` after a CI job re-runs the pipeline and refuses stale artifacts.
 <!-- generated:stack:end -->
 

@@ -80,3 +80,15 @@ Commit the regenerated artifacts. CI refuses to deploy if they are stale.
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-23 2027 refresh
+
+**What changed:** Frame 1.6.0 (2027 colors, Source Serif 4, shared tab icon), a header link to the write-up, voice v3 copy, a rule trail on every wrong decision, links from each number to its rows, a closing section on how to check the figures, and a one-page summary at `/summary`.
+
+**Why:** First tool of the 2027 refresh (plan: "Lailara 2027 plan, version 3").
+
+**State:** 129 decisions and every dollar unchanged. Tests 36 → 41. Checked at 1440 and 375: nothing scrolls sideways, and the summary prints on one page.
+
+**Next:** New screenshot, video and share image, redone once and last (consistency rule 1). Owner rulings wanted on the rulebook page's long dashes and builder words, and on naming the bound sources.
+
+---

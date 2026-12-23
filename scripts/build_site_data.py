@@ -32,6 +32,9 @@ ORIGIN = {c: "submitted" for c in (1, 2, 4, 5, 6, 7, 8, 10)}
 ORIGIN.update({c: "calculated" for c in (3, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19)})
 
 
+STATUS = {"pass": "p", "fail": "f", "na": "n", "result": "r"}
+
+
 def dump(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
@@ -47,6 +50,8 @@ def summary():
         "families": RESULTS["families"],
         "classes": classes,
         "precedence": RESULTS["precedence"],
+        # Step names for the rule trail, by record type as flagged.json codes it (c claim, s statement).
+        "trail_steps": {"c": RESULTS["trail_steps"]["claim"], "s": RESULTS["trail_steps"]["statement"]},
         "bounds": BOUNDS["bounds"],
         "min_display": MIN_DISPLAY,
         "rules_version": RULES_VERSION,
@@ -64,6 +69,8 @@ def flagged():
             "p": f["paid_cents"], "e": f["earned_cents"], "d": f["delta_cents"],
             "k": f["classes"], "pk": f["primary"],
             "ev": [f["evidence"][str(k)] for k in f["classes"]],
+            # The rule trail: [rule, status, facts] per step. p pass, f fail, n does not apply, r result.
+            "tr": [[s["rule"], STATUS[s["status"]], s["text"]] for s in f["trail"]],
         })
     return rows
 

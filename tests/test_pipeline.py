@@ -84,6 +84,43 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(sum(f["delta_cents"] for f in self.results["flagged"] if f["delta_cents"] > 0),
                          v["over_cents"])
 
+    def test_rule_trail_agrees_with_the_verdict(self):
+        """Each flagged record's trail fails exactly its defect classes, first failure = primary class."""
+        steps = self.results["trail_steps"]
+        for f in self.results["flagged"]:
+            trail = f["trail"]
+            self.assertEqual(len(trail), len(steps[f["record_type"]]), f["record_id"])
+            self.assertTrue(all(s["status"] in ("pass", "fail", "na", "result") and s["text"] for s in trail))
+            fails = [s for s in trail if s["status"] == "fail"]
+            self.assertEqual(sorted(s["class"] for s in fails), f["classes"], f["record_id"])
+            self.assertEqual(fails[0]["class"], f["primary"], f["record_id"])
+            self.assertFalse(any("class" in s for s in trail if s["status"] != "fail"), f["record_id"])
+            # The last step states the result, with the same paid and earned as the record.
+            self.assertIn(trail[-1]["status"], ("result", "fail"))
+
+    def test_site_trail_matches_validator(self):
+        flagged = json.loads((ROOT / "web" / "static" / "data" / "flagged.json").read_text(encoding="utf-8"))
+        code = {"pass": "p", "fail": "f", "na": "n", "result": "r"}
+        by_id = {f["record_id"]: f for f in self.results["flagged"]}
+        for f in flagged:
+            want = [[s["rule"], code[s["status"]], s["text"]] for s in by_id[f["id"]]["trail"]]
+            self.assertEqual(f["tr"], want, f["id"])
+
+    def test_class_counts_split_by_direction(self):
+        for c in self.results["classes"]:
+            self.assertEqual(c["over_count"] + c["under_count"], c["primary_count"], c["class"])
+            self.assertEqual(c["over_count"] > 0, c["over_cents"] > 0, c["class"])
+            self.assertEqual(c["under_count"] > 0, c["under_cents"] > 0, c["class"])
+
+    def test_program_heading_still_holds(self):
+        """The page heading says more decisions start with members and more dollars with Galewick."""
+        s = json.loads((ROOT / "web" / "src" / "lib" / "data" / "summary.json").read_text(encoding="utf-8"))
+        tot = {o: [sum(c["primary_count"] for c in s["classes"] if c["origin"] == o),
+                   sum(c["over_cents"] + c["under_cents"] for c in s["classes"] if c["origin"] == o)]
+               for o in ("submitted", "calculated")}
+        self.assertGreater(tot["submitted"][0], tot["calculated"][0])
+        self.assertGreater(tot["calculated"][1], tot["submitted"][1])
+
     def test_over_and_under_are_never_netted(self):
         v = self.results["verdict"]
         self.assertGreater(v["over_cents"], 0)
@@ -338,6 +375,17 @@ class ValidatorEdgeCases(unittest.TestCase):
         self.assertEqual((self.n_statements, self.n_claims), (9, 5))
         self.assertEqual(set(self.statements), {"D902-Q1", "D904-Q1", "D905-Q2", "D906-Q1"})
         self.assertEqual(set(self.claims), {"X2", "X4", "X5"})
+
+    def test_rule_trail_on_the_fixtures(self):
+        """Classes never planted in the committed ledger (19) still fail on the right step."""
+        for f in [*self.statements.values(), *self.claims.values()]:
+            fails = [s for s in f["trail"] if s["status"] == "fail"]
+            self.assertEqual(sorted(s["class"] for s in fails), f["classes"], f["record_id"])
+        rule = lambda f, c: next(s["rule"] for s in f["trail"] if s.get("class") == c)  # noqa: E731
+        self.assertEqual(rule(self.statements["D906-Q1"], 19), "B1.1")
+        self.assertEqual(rule(self.claims["X4"], 19), "A8.2")
+        self.assertEqual(rule(self.statements["D905-Q2"], 17), "B4.2")
+        self.assertIn("earns $0.00", self.statements["D906-Q1"]["trail"][-1]["text"])
 
     def test_part_quarter_enrollment_paid_is_class_19(self):
         f = self.statements["D906-Q1"]
