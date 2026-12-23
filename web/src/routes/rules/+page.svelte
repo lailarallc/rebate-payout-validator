@@ -6,7 +6,7 @@
 
 <svelte:head>
 	<title>Galewick program rules | Payout Math | Lailara LLC</title>
-	<meta name="description" content="The published 2025 program rules Payout Math validates every Galewick payout against." />
+	<meta name="description" content="The published program rules that Payout Math checks every Galewick payout against. Galewick is an invented company, and its rules are part of a synthetic dataset." />
 	<link rel="canonical" href="https://payoutmath.lailarallc.com/rules" />
 </svelte:head>
 
@@ -31,15 +31,17 @@
 	}
 	.rules :global(h1) {
 		font-family: var(--ll-serif);
+		font-weight: 600;
 		font-size: 28px;
 		line-height: 1.25;
-		color: var(--ll-london-5);
+		color: var(--ll-chicago-10);
 		margin: 0 0 16px;
 	}
 	.rules :global(h2) {
 		font-family: var(--ll-serif);
+		font-weight: 600;
 		font-size: 22px;
-		color: var(--ll-london-5);
+		color: var(--ll-chicago-10);
 		margin: 48px 0 12px;
 		padding-top: 24px;
 		border-top: 1px solid var(--ll-london-85);
@@ -49,7 +51,7 @@
 		font-family: var(--ll-sans);
 		font-size: 17px;
 		font-weight: 600;
-		color: var(--ll-london-5);
+		color: var(--ll-chicago-10);
 		margin: 28px 0 8px;
 		scroll-margin-top: calc(var(--ll-nav-height) + 16px);
 	}

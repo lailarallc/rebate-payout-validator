@@ -180,3 +180,15 @@
 - **How:** origin "calculated", family "both", after A2.1 and before B3.3 in the C2 order. A claim that also breaks another rule keeps that rule; class 19 applies only to an otherwise valid claim. The page lists a grouped rule only if some decision broke it.
 - **Scope:** `validate.py`, the rulebook's class table, `build_site_data.py`, `build_readme.py`, the page's grouping, tests.
 - **Do not:** plant a class-19 record, or say the ledger contains 19 classes. It checks for 19 and holds 18.
+
+## 2026-12-23 — 2027 refresh: frame 1.6.0, voice v3 and the rule trail
+
+- **Decision (owner, 2027 plan):** Payout Math takes its full pass: the 2027 frame, colors and tab icon, voice v3, and its upgrade, the rule trail on every wrong decision.
+- **Rule trail.** `validate.py` writes a `trail` on every flagged record: each rule checked, in the rulebook's C2 order, as pass, fail, does not apply or result, with the facts. It is built from the same verdicts as the classes, so the failed steps are exactly the record's classes and the first failed step is its primary class (tested). The site data carries it as `tr`.
+- **New abort.** A volume basis that differs from qualifying volume by anything other than the quarter's parts lines, its return credits, or both now aborts. The trail says a basis is clean of parts or net of returns, so the validator must be able to stand behind that. 0 cases today.
+- **Counts by direction.** Each class now carries `over_count` and `under_count`. The charts had shown a two-way class (A2.2, wrong bonus amount) with all its decisions under both the overpaid bar and the underpaid bar. The dollars were right; the count beside them was not.
+- **Number links.** Each headline number, stat, bar and rule count opens the rows it counts in the decisions table. A phone shows fewer rows per page.
+- **One-page PDF.** `/summary` is a prerendered page sized to one letter sheet, fed by `summary.json`, with a print button. A committed PDF file would hold numbers outside the pipeline, so there is none.
+- **Unchanged:** the data, the 129 flagged records, every dollar, the pinned rates, the rulebook text and the bound sources.
+- **Left for the owner:** the rulebook page still has long dashes and the words "seeded draw" and "seed-locked"; the two bound notes name their sources, one of them a rebate-audit vendor. Both are published text that an owner ruling should change, not a restyle.
+
