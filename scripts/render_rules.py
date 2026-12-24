@@ -15,13 +15,13 @@ PARAMS = ROOT / "rules" / "parameters.json"
 OUT = ROOT / "rules" / "galewick-program-rules.md"
 
 VERSION = "1.1"
-STATUS = "Published — parameters drawn by seed, not by hand"
-CHANGELOG = """- **1.1 (2026-10-16):** clarifications from the independent realism review: document
+STATUS = "Published. Parameters drawn at random from stated ranges, not chosen by hand"
+CHANGELOG = """- **1.1 (2026-10-16):** clarifications from a second, separate realism review: document
   deadline (A5.3), processing window (A9.3), opaque serials (A6.1), payment window and rounding
-  (B6.2-B6.3), as-of date (C0). Two new parameters drawn from a separate seeded stream; every
-  1.0 value unchanged.
-- **1.0 (2026-10-16):** every program parameter re-drawn as a seeded draw from
-  research-plausible ranges (distance by construction). Rules text unchanged from 0.1-draft.
+  (B6.2-B6.3), as-of date (C0). Two new parameters drawn separately, so every
+  1.0 value is unchanged.
+- **1.0 (2026-10-16):** every program parameter re-drawn at random from
+  ranges set by research, so no value was hand-picked. Rules text unchanged from 0.1-draft.
 - **0.1-draft (2026-10-15):** first draft; hand-drafted values, all since replaced."""
 
 
@@ -48,9 +48,9 @@ def render(params):
     r2, r3, r4 = (t[i]["rate_pct"] for i in (1, 2, 3))
     retro = "Retroactive: applies to all qualifying volume from the first dollar"
     tier_rows = [
-        f"| 1 | under {usd(t2)} | 0% | — |",
-        f"| 2 | {usd(t2)} – {usd(t3 - 1)}.99 | {pct(r2)}% | {retro} |",
-        f"| 3 | {usd(t3)} – {usd(t4 - 1)}.99 | {pct(r3)}% | {retro} |",
+        f"| 1 | under {usd(t2)} | 0% | n/a |",
+        f"| 2 | {usd(t2)} to {usd(t3 - 1)}.99 | {pct(r2)}% | {retro} |",
+        f"| 3 | {usd(t3)} to {usd(t4 - 1)}.99 | {pct(r3)}% | {retro} |",
         f"| 4 | {usd(t4)} and over | {pct(r3)}% on the first {usd(t4)}, plus **{pct(r4)}%** on volume above {usd(t4)} | Incremental above the Tier 4 threshold only |",
     ]
     values = {
@@ -58,7 +58,7 @@ def render(params):
         "status": STATUS,
         "spring_start": f"{calendar.month_name[sm]} 1",
         "spring_end": f"{calendar.month_name[em]} {last_day(em)}",
-        "spring_short": f"{calendar.month_abbr[sm]} 1 – {calendar.month_abbr[em]} {last_day(em)}",
+        "spring_short": f"{calendar.month_abbr[sm]} 1 to {calendar.month_abbr[em]} {last_day(em)}",
         "table_a1": "\n".join(rows),
         "deadline": str(params["filing_deadline_days"]),
         "deadline_plus_1": str(params["filing_deadline_days"] + 1),

@@ -92,3 +92,7 @@ Commit the regenerated artifacts. CI refuses to deploy if they are stale.
 **Next:** New screenshot, video and share image, redone once and last (consistency rule 1). Owner rulings wanted on the rulebook page's long dashes and builder words, and on naming the bound sources.
 
 ---
+
+## 2026-12-23 (Claude chat session): rulebook plain words, no vendor names
+
+Owner rulings 2026-12-23. The rulebook template and renderer lose every long dash and the builder words ("seeded draw", "seed-locked", "distance by construction"); the 1.1 changelog says "a second, separate realism review". The two bound sources no longer name a vendor ("a rebate-audit vendor, in 2026"; "a 2013 vendor press release quoting Forrester on high-tech manufacturers"). Both bounds stay and stay disclosed: no bound, figure, parameter or data row changed. Pipeline re-run in order; 41 tests pass; only the rulebook, its copies, bound_check.json and summary.json differ. Left alone: `docs/anchors-research.md` still names the vendors as research sources with links; it is a research record, not page copy.
