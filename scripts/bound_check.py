@@ -19,13 +19,13 @@ BOUNDS = [
         "id": "spiff_claim_share",
         "what": "Share of paid install-bonus claims carrying a defect",
         "low_bp": 600, "high_bp": 1500,
-        "source": "ProfitOptics, a rebate-audit vendor, in 2026",
+        "source": "a rebate-audit vendor, in 2026",
     },
     {
         "id": "overpaid_dollar_share",
         "what": "Overpaid dollars as a share of all dollars approved for payout",
         "low_bp": 1000, "high_bp": 1500,
-        "source": "a 2013 Zyme press release quoting Forrester on high-tech manufacturers",
+        "source": "a 2013 vendor press release quoting Forrester on high-tech manufacturers",
     },
 ]
 

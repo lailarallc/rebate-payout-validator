@@ -1,6 +1,6 @@
-# Galewick Climate Systems — 2025 Channel Incentive Program Rules
+# Galewick Climate Systems: 2025 Channel Incentive Program Rules
 
-**Version:** 1.1 · **Status:** Published — parameters drawn by seed, not by hand · **Program year:** January 1 – December 31, 2025
+**Version:** 1.1 · **Status:** Published. Parameters drawn at random from stated ranges, not chosen by hand · **Program year:** January 1 to December 31, 2025
 
 > Galewick Climate Systems is an invented company. These rules are invented for the Payout
 > Math demonstration. No element mirrors any real program operator or client.
@@ -10,14 +10,14 @@ rule number below and can be reproduced by hand from this document and the claim
 
 Galewick runs two programs in 2025:
 
-- **Part A — Contractor Install Bonus.** A per-unit bonus to enrolled contractors for each
+- **Part A: Contractor Install Bonus.** A per-unit bonus to enrolled contractors for each
   eligible unit they install.
-- **Part B — Distributor Volume Rebate.** A quarterly tiered rebate to enrolled distributors on
+- **Part B: Distributor Volume Rebate.** A quarterly tiered rebate to enrolled distributors on
   their purchases from Galewick.
 
 ---
 
-## Part A — Contractor Install Bonus
+## Part A: Contractor Install Bonus
 
 ### A1. Who can earn
 
@@ -37,13 +37,13 @@ A2.2 The bonus is the Table A1 amount for the model installed, at the rate in ef
 every other day of the program year. The Spring Rate is a cooling-season promotion: furnaces
 earn the same amount year-round.
 
-> Every number in these rules is a seeded draw from a stated range. None was chosen by hand.
+> Every number in these rules was drawn at random from a stated range, and the draw comes out the same every time the rules are rebuilt. None was chosen by hand.
 > The draws and their ranges are in `rules/parameters.json`. The basis for each range is in
 > `DECISIONS.md`.
 
-**Table A1 — Eligible models and bonus per unit**
+**Table A1: Eligible models and bonus per unit**
 
-| Model | Description | Standard Rate | Spring Rate (Mar 1 – Apr 30) |
+| Model | Description | Standard Rate | Spring Rate (Mar 1 to Apr 30) |
 |---|---|---|---|
 | GW-AC15 | Air conditioner, 15 SEER2 | $50 | $75 |
 | GW-HP16 | Heat pump, 16 SEER2 | $70 | $105 |
@@ -127,7 +127,7 @@ more than 35 days after receipt counts as unprocessed under A9.1.
 
 ---
 
-## Part B — Distributor Volume Rebate
+## Part B: Distributor Volume Rebate
 
 ### B1. Who can earn
 
@@ -135,8 +135,8 @@ B1.1 The distributor must be enrolled in the Galewick Distributor Program for th
 
 ### B2. Measurement period
 
-B2.1 Each calendar quarter of 2025 is measured on its own. Q1 is Jan–Mar, Q2 is Apr–Jun, Q3 is
-Jul–Sep, and Q4 is Oct–Dec.
+B2.1 Each calendar quarter of 2025 is measured on its own. Q1 is Jan-Mar, Q2 is Apr-Jun, Q3 is
+Jul-Sep, and Q4 is Oct-Dec.
 
 ### B3. Qualifying volume
 
@@ -148,7 +148,7 @@ B3.2 **minus** credits for returns of Table B1 SKUs issued in the same quarter.
 B3.3 Parts, accessories, controls, freight, and any SKU not in Table B1 never count toward
 qualifying volume.
 
-**Table B1 — Rebate-eligible equipment SKUs**
+**Table B1: Rebate-eligible equipment SKUs**
 
 All Table A1 models, plus GW-AC13, GW-HP14, and GW-FG80. These count toward distributor
 volume even though they do not earn the contractor install bonus.
@@ -162,13 +162,13 @@ threshold.
 B4.2 The tier is recalculated every quarter. A tier reached in one quarter does not carry into
 the next.
 
-**Table B2 — Quarterly tiers**
+**Table B2: Quarterly tiers**
 
 | Tier | Qualifying volume | Rate | How the rate applies |
 |---|---|---|---|
-| 1 | under $50,700 | 0% | — |
-| 2 | $50,700 – $163,799.99 | 1.75% | Retroactive: applies to all qualifying volume from the first dollar |
-| 3 | $163,800 – $327,599.99 | 3.25% | Retroactive: applies to all qualifying volume from the first dollar |
+| 1 | under $50,700 | 0% | n/a |
+| 2 | $50,700 to $163,799.99 | 1.75% | Retroactive: applies to all qualifying volume from the first dollar |
+| 3 | $163,800 to $327,599.99 | 3.25% | Retroactive: applies to all qualifying volume from the first dollar |
 | 4 | $327,600 and over | 3.25% on the first $327,600, plus **5.25%** on volume above $327,600 | Incremental above the Tier 4 threshold only |
 
 ### B5. Growth bonus
@@ -191,7 +191,7 @@ B6.3 Each amount under B4 and B5 is calculated separately and rounded down to th
 
 ---
 
-## Part C — How Payout Math applies these rules
+## Part C: How Payout Math applies these rules
 
 C0. **As-of date.** Payout Math reads Galewick's records as they stood on **February 27, 2026**.
 A claim pending on that date and received within the previous 35 days is still in
@@ -226,9 +226,9 @@ evidence.
 | 8 | Missing or mismatched documentation | A5 | Over | Document absent, or invoice model/serial ≠ claim |
 | 9 | Wrong bonus amount | A2.2 | Over or under | Paid ≠ Table A1 amount at the install-date rate |
 | 10 | Ineligible contractor | A1.2 | Over | Install date before enrollment, or status not Active |
-| 11 | Valid claim denied or unprocessed | A9.1 | Under | Claim meets A1–A7; paid $0 |
+| 11 | Valid claim denied or unprocessed | A9.1 | Under | Claim meets A1 to A7; paid $0 |
 | 12 | Wrong tier | B4.1 | Over or under | Tier implied by qualifying volume ≠ tier paid |
-| 13 | Retroactive vs. incremental misapplied | B4 (Table B2) | Over or under | Tier 2–3 paid incrementally, or Tier 4 paid retroactively |
+| 13 | Retroactive vs. incremental misapplied | B4 (Table B2) | Over or under | Tier 2 or 3 paid incrementally, or Tier 4 paid retroactively |
 | 14 | Returns not netted | B3.2 | Over | Rebate computed on purchases before return credits |
 | 15 | Wrong growth baseline | B5.2 | Over or under | Growth test run against a figure other than Table B3 |
 | 16 | Ineligible SKUs in volume | B3.3 | Over | Non-Table B1 lines counted in qualifying volume |
@@ -254,16 +254,16 @@ matches no Table A1 amount and does not qualify under A8.2.
   per serial).
 - **Table B3:** 2024 same-quarter baselines per distributor.
 
-These are data, published alongside the rules. They are generated seed-locked with the universe.
+These are data, published alongside the rules. They are generated with the rest of the dataset and come out the same every time.
 
 ---
 
 ## Changelog
 
-- **1.1 (2026-10-16):** clarifications from the independent realism review: document
+- **1.1 (2026-10-16):** clarifications from a second, separate realism review: document
   deadline (A5.3), processing window (A9.3), opaque serials (A6.1), payment window and rounding
-  (B6.2-B6.3), as-of date (C0). Two new parameters drawn from a separate seeded stream; every
-  1.0 value unchanged.
-- **1.0 (2026-10-16):** every program parameter re-drawn as a seeded draw from
-  research-plausible ranges (distance by construction). Rules text unchanged from 0.1-draft.
+  (B6.2-B6.3), as-of date (C0). Two new parameters drawn separately, so every
+  1.0 value is unchanged.
+- **1.0 (2026-10-16):** every program parameter re-drawn at random from
+  ranges set by research, so no value was hand-picked. Rules text unchanged from 0.1-draft.
 - **0.1-draft (2026-10-15):** first draft; hand-drafted values, all since replaced.
