@@ -1,4 +1,0 @@
-{"dir":"web/build","pages":[{"name":"home","url":"/"},{"name":"claims","url":"/?program=s&direction=over#claims-title"},{"name":"summary","url":"/summary","pdf":true,"full":true},{"name":"summary-filtered","url":"/summary?direction=under&program=c","pdf":true,"full":true}],
-"flows":[{"name":"filters","url":"/","unknown":"?rule=99","read":".result-line","steps":[{"select":".filters select >> nth=0","value":"c"},{"select":".filters select >> nth=1","value":"under"}]},
-{"name":"rows behind a number","url":"/","unknown":"?old=1","read":".showing, .result-line","steps":[{"click":"#program .num-src"}]},
-{"name":"open record","url":"/","unknown":"?record=Z9","read":".trail-title, .result-line, .pager span","steps":[{"click":".pager button >> nth=1"},{"click":"table.claims .rec"}]}]}
