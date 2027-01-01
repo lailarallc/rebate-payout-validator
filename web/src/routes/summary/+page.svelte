@@ -1,6 +1,9 @@
 <script>
 	// One page for print or "Save as PDF". Every number comes from summary.json, as on the main page.
+	// A link with filters in it prints the table for those decisions; the two headline figures stay whole.
 	import S from '$lib/data/summary.json';
+	import { onMount } from 'svelte';
+	import { DEFAULT, describe, isDefault, matches, parseView, toQuery } from '$lib/view.js';
 
 	const v = S.verdict;
 	const cls = S.classes;
@@ -18,6 +21,40 @@
 	const calc = by('calculated');
 	const total = v.over_cents + v.under_cents;
 	const wrong = (list) => sum(list, 'over_cents') + sum(list, 'under_cents');
+
+	const labels = Object.fromEntries(cls.map((c) => [String(c.class), c.label]));
+	let view = $state.raw({ ...DEFAULT });
+	let note = $state('');
+	let picked = $state.raw(null);
+	onMount(async () => {
+		const link = parseView(location.search, cls.map((c) => String(c.class)));
+		if (!link.known) note = 'The link had a setting this page does not recognize, so every decision is counted below.';
+		if (isDefault(link.view)) return;
+		try {
+			const all = await (await fetch('/data/flagged.json')).json();
+			picked = all.filter((f) => matches(f, link.view));
+			view = link.view;
+		} catch {
+			note = 'The list of decisions could not be loaded, so every decision is counted below. Reload to use the settings in the link.';
+		}
+	});
+
+	// The table: each decision once, under the first rule it breaks, for the decisions in view.
+	const tally = (list, name) => ({ ...name, n: list.length, over: list.reduce((s, f) => s + Math.max(f.d, 0), 0), under: list.reduce((s, f) => s + Math.max(-f.d, 0), 0) });
+	const all = {
+		rows: ranked.map((c) => ({ rule: c.rule, label: c.label, n: c.primary_count, over: c.over_cents, under: c.under_cents })),
+		other: { n: sum(rest, 'primary_count'), over: sum(rest, 'over_cents'), under: sum(rest, 'under_cents') },
+		total: { n: v.flagged_records, over: v.over_cents, under: v.under_cents }
+	};
+	const t = $derived(
+		picked === null
+			? all
+			: {
+					rows: ranked.map((c) => tally(picked.filter((f) => f.pk === c.class), { rule: c.rule, label: c.label })).filter((r) => r.n),
+					other: tally(picked.filter((f) => rest.some((c) => c.class === f.pk)), {}),
+					total: tally(picked, {})
+				}
+	);
 </script>
 
 <svelte:head>
@@ -28,7 +65,7 @@
 
 <div class="lailara-container">
 	<p class="bar no-print">
-		<a href="/">← Back to Payout Math</a>
+		<a href={'/' + (toQuery(view) ? '?' + toQuery(view) + '#claims-title' : '')}>← Back to Payout Math</a>
 		<button onclick={() => window.print()}>Print or save as a PDF</button>
 	</p>
 
@@ -59,24 +96,31 @@
 		</p>
 
 		<h2>Which Rules Were Broken</h2>
+		{#if note}<p class="note" role="status">{note}</p>{/if}
+		<p class="note settings">
+			<strong>Settings in effect:</strong> {describe(view, labels).join('. ')}.
+			{#if picked !== null}{count(t.total.n)} of {count(v.flagged_records)} wrong decisions are in the table.{/if}
+		</p>
 		<table>
 			<thead>
 				<tr><th>Rule</th><th>What went wrong</th><th class="num">Decisions</th><th class="num">Overpaid</th><th class="num">Underpaid</th></tr>
 			</thead>
 			<tbody>
-				{#each ranked as c}
+				{#each t.rows as c}
 					<tr>
-						<td>{c.rule}</td><td>{c.label}</td><td class="num">{count(c.primary_count)}</td>
-						<td class="num">{dollars(c.over_cents)}</td><td class="num">{dollars(c.under_cents)}</td>
+						<td>{c.rule}</td><td>{c.label}</td><td class="num">{count(c.n)}</td>
+						<td class="num">{dollars(c.over)}</td><td class="num">{dollars(c.under)}</td>
 					</tr>
 				{/each}
-				<tr>
-					<td>Other</td><td>{count(rest.length)} rules with fewer than {S.min_display} decisions each</td><td class="num">{count(sum(rest, 'primary_count'))}</td>
-					<td class="num">{dollars(sum(rest, 'over_cents'))}</td><td class="num">{dollars(sum(rest, 'under_cents'))}</td>
-				</tr>
+				{#if t.other.n}
+					<tr>
+						<td>Other</td><td>{count(rest.length)} rules with fewer than {S.min_display} decisions each</td><td class="num">{count(t.other.n)}</td>
+						<td class="num">{dollars(t.other.over)}</td><td class="num">{dollars(t.other.under)}</td>
+					</tr>
+				{/if}
 				<tr class="total">
-					<td>Total</td><td>Each decision counted once, under the first rule it breaks</td><td class="num">{count(v.flagged_records)}</td>
-					<td class="num">{dollars(v.over_cents)}</td><td class="num">{dollars(v.under_cents)}</td>
+					<td>Total</td><td>Each decision counted once, under the first rule it breaks</td><td class="num">{count(t.total.n)}</td>
+					<td class="num">{dollars(t.total.over)}</td><td class="num">{dollars(t.total.under)}</td>
 				</tr>
 			</tbody>
 		</table>
@@ -187,6 +231,9 @@
 	.note {
 		font-size: 12px;
 		color: var(--ll-london-35);
+	}
+	.settings {
+		color: var(--ll-london-20);
 	}
 	.heads {
 		display: grid;

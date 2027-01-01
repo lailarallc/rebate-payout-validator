@@ -3,6 +3,8 @@
 	// flagged.json). None is typed by hand.
 	import S from '$lib/data/summary.json';
 	import { onMount, tick } from 'svelte';
+	import { replaceState } from '$app/navigation';
+	import { matches, parseView, toQuery } from '$lib/view.js';
 
 	const v = S.verdict;
 	const cls = S.classes;
@@ -106,26 +108,91 @@
 
 	onMount(async () => {
 		if (window.matchMedia('(max-width: 640px)').matches) PAGE = 10;
+		const link = parseView(location.search, cls.map((c) => String(c.class)));
+		apply(link.view);
+		unknownLink = !link.known;
+		written = link.known ? toQuery(link.view) : '';
+		linkRead = true;
 		try {
 			const r = await fetch('/data/flagged.json');
 			flagged = await r.json();
 			loaded = true;
 		} catch (e) {
 			failed = true;
+			return;
+		}
+		// A link to one record opens the page of the table that holds it.
+		if (link.view.record) {
+			const at = sorted.findIndex((f) => f.id === link.view.record);
+			if (at < 0) {
+				apply(parseView('', []).view);
+				written = '';
+				unknownLink = true;
+			} else {
+				page = Math.floor(at / PAGE);
+				open = link.view.record;
+			}
 		}
 	});
 
-	const filtered = $derived(
-		flagged.filter(
-			(f) =>
-				(program === 'all' || f.t === program) &&
-				(direction === 'all' || (direction === 'over' ? f.d > 0 : f.d < 0)) &&
-				(klass === 'all' || f.k.includes(+klass)) &&
-				(!only || ((!only.classes || only.classes.includes(f.pk)) && (!only.multi || f.k.length > 1))) &&
-				(query === '' ||
-					(f.id + ' ' + f.m + ' ' + f.n).toLowerCase().includes(query.trim().toLowerCase()))
-		)
-	);
+	// ---------------------------------------------------------------- the settings, in the address
+	let unknownLink = $state(false);
+	let linkRead = $state(false);
+	let copied = $state('');
+	let written = '';
+	const view = $derived({
+		program,
+		direction,
+		rule: klass,
+		counted: only?.classes ? only.classes.map(String) : [],
+		multi: Boolean(only?.multi),
+		search: query,
+		record: open ?? ''
+	});
+
+	const summaryHref = $derived.by(() => {
+		const q = toQuery({ ...view, record: '' });
+		return '/summary' + (q ? '?' + q : '');
+	});
+
+	function apply(v) {
+		program = v.program;
+		direction = v.direction;
+		klass = v.rule;
+		query = v.search;
+		only = v.counted.length || v.multi ? { classes: v.counted.length ? v.counted.map(Number) : undefined, multi: v.multi, label: onlyLabel(v) } : null;
+		open = null;
+	}
+	function onlyLabel(v) {
+		if (v.multi) return 'decisions that break more than one rule';
+		const same = (list) => list.length === v.counted.length && list.every((c) => v.counted.includes(String(c)));
+		const group = groups.find((g) => same(g.classes));
+		if (group) return startedWith(group);
+		const bar = [...charts.flatMap((ch) => ch.rows), ...groups.flatMap((g) => g.other.map((o) => ({ label: o.label, classes: o.list.map((c) => c.class) })))].find((r) => same(r.classes));
+		return 'decisions counted under ' + (bar?.label ?? v.counted.map((c) => byClass[c].label).join('; '));
+	}
+	const startedWith = (g) => 'decisions that started with what ' + (g.key === 'submitted' ? 'a member submitted' : 'Galewick calculated');
+
+	$effect(() => {
+		const q = toQuery(view);
+		if (!linkRead || q === written || (!loaded && !failed)) return;
+		written = q;
+		copied = '';
+		unknownLink = false;
+		replaceState(location.pathname + (q ? '?' + q : '') + location.hash, {});
+	});
+
+	async function copyLink() {
+		const q = toQuery(view);
+		try {
+			await navigator.clipboard.writeText(location.origin + location.pathname + (q ? '?' + q : '') + '#claims-title');
+			copied = 'Link copied.';
+		} catch {
+			copied = 'Copy failed. The link in the address bar opens this view.';
+		}
+	}
+
+	const filtered = $derived(flagged.filter((f) => matches(f, view)));
 	const sorted = $derived([...filtered].sort((a, b) => Math.abs(b.d) - Math.abs(a.d)));
 	const pages = $derived(Math.max(1, Math.ceil(sorted.length / PAGE)));
 	const rows = $derived(sorted.slice(page * PAGE, page * PAGE + PAGE));
@@ -287,6 +354,15 @@
 		</label>
 	</div>
 
+	<p class="link-row">
+		<button class="copy" onclick={copyLink}>Copy link to this view</button>
+		<a href={summaryHref}>Print this view on one page</a>
+		<span role="status">{copied}</span>
+	</p>
+	{#if unknownLink}
+		<p class="body" role="status">The link had a setting this page does not recognize, so every decision is shown.</p>
+	{/if}
+
 	{#if failed}
 		<p class="body">The list of decisions could not be loaded. Reload the page to try again.</p>
 	{:else if !loaded}
@@ -387,7 +463,7 @@
 		<h3 class="group-title">{g.title}</h3>
 		<p class="group-note">
 			{g.note} {decisions(g.records)} · {dollars(g.over)} overpaid · {dollars(g.under)} underpaid.
-			<button class="src" onclick={() => show({ classes: g.classes, label: 'decisions that started with what ' + (g.key === 'submitted' ? 'a member submitted' : 'Galewick calculated') })}>See the rows</button>
+			<button class="src" onclick={() => show({ classes: g.classes, label: startedWith(g) })}>See the rows</button>
 		</p>
 		<div class="table-wrap">
 			<!-- svelte-ignore a11y_no_redundant_roles (display:block on phones strips implicit table roles) -->
@@ -491,7 +567,7 @@
 			</li>
 		</ol>
 		<p class="body actions">
-			<a class="button" href="/summary">One-page summary to print or save as a PDF</a>
+			<a class="button" href={summaryHref}>One-page summary to print or save as a PDF</a>
 			<a href="https://lailarallc.com/work/payout-math" target="_blank" rel="noopener">Read the write-up</a>
 		</p>
 	</div>
@@ -722,6 +798,35 @@
 	}
 	.showing .src {
 		margin-left: 8px;
+	}
+	.link-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 20px;
+		margin: 16px 0 0;
+		font-size: 15px;
+		color: var(--ll-london-20);
+	}
+	.link-row a {
+		color: var(--ll-chicago-20);
+		text-underline-offset: 2px;
+	}
+	.copy {
+		font-family: var(--ll-sans);
+		font-size: 15px;
+		font-weight: 600;
+		color: var(--ll-chicago-20);
+		background: transparent;
+		border: 1px solid var(--ll-chicago-20);
+		border-radius: var(--ll-radius);
+		min-height: 44px;
+		padding: 8px 16px;
+		cursor: pointer;
+	}
+	.copy:hover {
+		color: var(--ll-chicago-10);
+		border-color: var(--ll-chicago-10);
 	}
 	.filters {
 		display: flex;
